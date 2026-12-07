@@ -29,3 +29,24 @@ jobs:
       # it should not depend on the package whose version it is checking.
       - run: pip install -q "PyYAML==6.0.3"
       - run: python scripts/check_sdk_pin.py
+
+  deps:
+    name: No known CVEs in what we pin
+    # Same weekly beat, for the same reason: a new advisory lands against a
+    # version we already pin without anyone touching the repo, so a check that
+    # only runs on pull_request would never see it.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q pip-audit==2.10.1
+      - run: |
+          args=()
+          for f in requirements.txt tests/requirements.txt scripts/requirements.txt \
+                   recipes/*/requirements.txt; do
+            [[ "$f" == *02-product-docs* ]] && continue
+            args+=(-r "$f")
+          done
+          pip-audit "${args[@]}" --progress-spinner off

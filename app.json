@@ -1,0 +1,17 @@
+{
+  "name": "ai-recipes",
+  "description": "SignalWire AI Recipes demo host: every mountable recipe on one app, each at /<slug>.",
+  "healthchecks": {
+    "web": [
+      {
+        "type": "startup",
+        "name": "agents are mounted",
+        "description": "AgentServer's /health lists the routes it registered. A recipe that fails to import exits the boot, so an empty or short list means a broken release and Dokku keeps the previous one.",
+        "path": "/health",
+        "attempts": 10,
+        "wait": 5,
+        "timeout": 10
+      }
+    ]
+  }
+}

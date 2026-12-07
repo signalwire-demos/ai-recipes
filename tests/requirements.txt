@@ -1,0 +1,7 @@
+# Test-only deps for the demo host (tests/). Installed on top of the root
+# requirements.txt, never shipped in the slug.
+#
+# httpx2, not httpx: starlette's TestClient imports httpx2 when it is present
+# and only falls back to httpx. Same pin as the recipes that use TestClient.
+pytest==9.2.0
+httpx2==2.16.0
