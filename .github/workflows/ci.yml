@@ -165,6 +165,57 @@ jobs:
             echo "no patterns yet"
           fi
 
+  host:
+    name: Demo host
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Pinned like every other requirements.txt
+        run: |
+          esc="${SDK_PIN//./\\.}"
+          grep -qE "^signalwire-sdk(\[[a-z0-9,-]+\])?==${esc}[[:space:]]*(#.*)?$" requirements.txt \
+            || { echo "::error file=requirements.txt::must pin signalwire-sdk==$SDK_PIN"; exit 1; }
+      - name: Buildpack contract
+        run: |
+          # A Dockerfile at the repo root makes Dokku build the whole repo with
+          # it and ignore the Procfile. The per-recipe ones are fine.
+          if [[ -f Dockerfile ]]; then
+            echo "::error file=Dockerfile::a root Dockerfile shadows the buildpack; see DEPLOY.md"
+            exit 1
+          fi
+          grep -q '^web: ' Procfile
+      - run: |
+          python -m venv .venv
+          .venv/bin/pip install -q -r requirements.txt -r tests/requirements.txt
+      - name: Every default demo mounts, with its callbacks on its own path
+        run: .venv/bin/python -m pytest -q tests/
+
+  deps:
+    name: Dependency audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - run: pip install -q pip-audit==2.10.1
+      - name: Known CVEs in anything we pin
+        run: |
+          # Every requirements.txt in the repo, resolved transitively. 02 is
+          # skipped: it pulls a CPU torch build, and resolving that tree costs
+          # more CI time than it buys -- its own pins are covered by the others.
+          args=()
+          for f in requirements.txt tests/requirements.txt scripts/requirements.txt \
+                   recipes/*/requirements.txt; do
+            [[ "$f" == *02-product-docs* ]] && continue
+            args+=(-r "$f")
+          done
+          echo "auditing $(( ${#args[@]} / 2 )) requirements files"
+          pip-audit "${args[@]}" --progress-spinner off
+
   secrets:
     name: Secret scan (gitleaks)
     runs-on: ubuntu-latest
