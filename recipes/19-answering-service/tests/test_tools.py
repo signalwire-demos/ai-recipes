@@ -162,7 +162,13 @@ def test_owner_texts_are_throttled_per_caller_id(agent, monkeypatch):
     assert len(verbs(first)) == 1 and len(verbs(other)) == 1
     assert verbs(again) == [] and "already reached" in again.to_dict()["response"]
     assert [a["change_step"] for a in acts(again) if "change_step" in a] == ["wrap_up"]
-    later = app._last_sms["+15550142"] + config.SMS_THROTTLE_MINUTES * 60
+    # One second PAST the window, not exactly on it. sms_allowed blocks while
+    # `now - last < window`, so landing on the boundary made this depend on
+    # whether `last + window` rounds up or down -- which depends on the size of
+    # time.monotonic(), i.e. the machine's uptime. It failed about one CI run in
+    # six (fresh runners have small monotonic values, which round worst) and
+    # almost never on a long-lived dev box. recipes/29 already does the `+ 1`.
+    later = app._last_sms["+15550142"] + config.SMS_THROTTLE_MINUTES * 60 + 1
     assert app.sms_allowed("+15550142", now=later)     # the window passes, texting resumes
 
 
