@@ -1,0 +1,9 @@
+# Root requirements: the demo host only (serve.py). Each recipe keeps its own
+# requirements.txt and that is what its Dockerfile, its venv and CI install.
+#
+# Only what the mounted demos import at run time. Not pytest, not httpx -- both
+# are test-only for every recipe in serve.py's default set. A demo added to
+# DEMOS that needs more will fail the import and so fail the deploy, loudly,
+# which is the behaviour we want over a half-working host.
+signalwire-sdk==3.18.2
+PyYAML==6.0.3

@@ -48,7 +48,10 @@ def version_tuple(v: str) -> tuple[int, ...] | None:
 def pinned_in_repo() -> dict[Path, set[str]]:
     """Every file that pins the SDK, and the versions it pins."""
     out: dict[Path, set[str]] = {}
-    files = sorted(ROOT.glob("recipes/*/requirements.txt")) + [ROOT / "scripts" / "requirements.txt"]
+    files = sorted(ROOT.glob("recipes/*/requirements.txt")) + [
+        ROOT / "scripts" / "requirements.txt",
+        ROOT / "requirements.txt",          # the demo host (serve.py)
+    ]
     for f in files:
         if not f.is_file():
             continue
