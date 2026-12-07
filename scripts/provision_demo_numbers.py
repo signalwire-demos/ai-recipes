@@ -73,8 +73,9 @@ def main() -> int:
                         help="slugs to provision (default: every recipe with an app.py)")
     parser.add_argument("--force-point", action="store_true",
                         help="point numbers even at URLs that do not answer")
-    parser.add_argument("--report", type=Path, default=None,
-                        help="write the slug -> number mapping here as JSON")
+    parser.add_argument("--report", type=Path, default=ROOT / "numbers.json",
+                        help="where to write the slug -> number mapping "
+                             "(default: numbers.json, which build_index.py reads)")
     args = parser.parse_args()
 
     public_url = env("PUBLIC_URL").rstrip("/")
@@ -145,6 +146,7 @@ def main() -> int:
     if args.report:
         args.report.write_text(json.dumps(report, indent=2) + "\n")
         print(f"\nwrote {args.report}")
+        print("next: python scripts/build_index.py   # puts the Call column in README.md")
 
     if failures:
         print(f"\n{len(failures)} number(s) bought but not pointed, because the host does "
