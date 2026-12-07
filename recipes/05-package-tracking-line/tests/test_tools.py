@@ -155,7 +155,16 @@ def test_governance_track_package_schema_is_typed_and_asks(swml):
     assert set(fn["parameters"]["required"]) == set(props)
     for name, prop in props.items():
         assert "ask" in prop["description"].lower(), f"{name}: the description must tell the model to ask"
-    assert fn == json.loads(GOLDEN.read_text())                # what ships is what the golden file pins
+    # What ships is what the golden file pins -- except meta_data_token, which
+    # the SDK stamps onto every rendered SWAIG function (sha256 of the agent's
+    # name and route; not a secret, the platform posts it back). It is not in
+    # the golden because the golden is also compared against this recipe's own
+    # definition and the README's YAML block, and neither carries it. Popped
+    # rather than filtered, so any OTHER new key still fails this test.
+    shipped = dict(fn)
+    token = shipped.pop("meta_data_token", None)
+    assert token is None or token.startswith("sw-"), f"unexpected token form: {token}"
+    assert shipped == json.loads(GOLDEN.read_text())
 
 
 def test_governance_no_python_handler_exists():
