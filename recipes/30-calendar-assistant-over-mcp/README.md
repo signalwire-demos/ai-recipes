@@ -46,7 +46,8 @@ Bringing MCP tools onto a live call, and deciding in code which ones the phone a
   with. An external MCP server ignores these headers unless it checks them the same way.
 - The prompt's "Rules" section tells the model which tool to use when (find, offer, then book
   or move). The SDK can't scope MCP tools per step: `set_functions()` refuses any name that
-  isn't a locally registered tool. So the hard limits are the ones above, set by the token
+  isn't a locally registered tool (still so in 3.18.2; it raises at render time and names the
+  only accepted extras, `change_context`, `gather_submit`, `next_step`). So the hard limits are the ones above, set by the token
   and enforced by the server.
 
 The only local tool is `get_today`, so the model can turn "next Tuesday" into a date. It has

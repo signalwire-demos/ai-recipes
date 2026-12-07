@@ -20,7 +20,8 @@ A screened handoff where the human is briefed before the bridge completes, and t
 never drives the handoff. It also shows that a gathered answer is still caller input. The
 gather (`isolated=True`, so a question can't be answered from an earlier one) unlocks one
 `check_*` tool per question, and `answers.py` decides whether the caller's words are a valid
-policy number, date, place or yes/no. gather_submit has no code hook in 3.7.5, so
+policy number, date, place or yes/no. gather_submit is a native, server-side tool and takes
+no code hook (3.7.5 and 3.18.2), so
 `submit_claim` runs the same checks on the whole record before it files anything. If one
 fails, it stores which field failed (`global_data.fix_field`), returns the re-ask, and the
 model passes the caller's next words back as `submit_claim(answer=...)`. Code applies that
@@ -115,9 +116,11 @@ curl -u USER:PASS "http://localhost:3000/brief?claim=CL-0001&call=test"   # the 
 
 With `ADJUSTER_NUMBER` or `FROM_NUMBER` unset, `submit_claim` goes straight to `callback`.
 Set both to see the `hold` and `rpc_dial` actions in the `--exec` output.
-`scripts/validate_swml.py` flags `gather_info` in the `intake` step: signalwire-sdk 3.7.5's bundled
-`schema.json` doesn't list the key its own `set_gather_info` emits. That clears when the bundled
-schema catches up; nothing in `app.py` needs to change.
+`scripts/validate_swml.py` flags `gather_info` in the `intake` step: the bundled
+`schema.json` doesn't list the key its own `set_gather_info` emits. Still so in 3.18.2 — the
+same `unevaluated` error, so the schema has not caught up yet. Nothing in `app.py` needs to
+change. (The error only surfaces if you validate a dump by hand; CI validates committed
+`*.swml.yaml`, and this recipe has none.)
 
 ## Deploy
 

@@ -60,9 +60,11 @@ stateDiagram-v2
 - TODO(blocked: no Google service account): `CALENDAR_BACKEND=google` is not built. The app
   refuses to start with it. To add it, give `calendar_ics.py`'s `get_event`, `set_status` and
   `reschedule` a Google Calendar twin.
-- TODO(blocked: voicemail/answering-machine detection is not documented in the SDK fact sheet
-  for 3.7.5): if a machine answers, the agent talks to it like a wrong person (callback number,
-  no details), which is safe but not ideal.
+- TODO(blocked: answering-machine detection is not reachable from this recipe's model): if a
+  machine answers, the agent talks to it like a wrong person (callback number, no details),
+  which is safe but not ideal. `detect_answering_machine()` does exist in the SDK, in
+  `relay/call.py`, unchanged between 3.7.5 and 3.18.2 — but that is the Relay realtime API,
+  not the SWML agent this recipe is. Using it means a different shape of app, not a newer SDK.
 
 ## Setup
 

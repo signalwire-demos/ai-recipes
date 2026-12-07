@@ -19,8 +19,9 @@ import extraction
 def load(source: str) -> list[dict]:
     if source == "signalwire":
         raise SystemExit(
-            "SUMMARY_SOURCE=signalwire: TODO(blocked: signalwire-sdk 3.7.5 has no REST endpoint "
-            "that returns post-prompt summaries). Use local (what on_summary stored) or fixtures.")
+            "SUMMARY_SOURCE=signalwire: TODO(blocked: signalwire-sdk 3.7.5 and 3.18.2 have no "
+            "REST endpoint that returns post-prompt summaries). Use local (what on_summary "
+            "stored) or fixtures.")
     path = config.FIXTURES_FILE if source == "fixtures" else config.CALLS_FILE
     if not path.is_file():
         return []
