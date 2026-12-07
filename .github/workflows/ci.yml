@@ -11,6 +11,10 @@ permissions:
 env:
   PYTHON_VERSION: "3.12"
   APP_LINE_WARN: "220"
+  # The one place the SDK version is written. It was spelled out twice in the
+  # step below and once per recipe, which is how it sat eleven releases behind
+  # without anything noticing.
+  SDK_PIN: "3.18.2"
 
 jobs:
   changes:
@@ -95,9 +99,11 @@ jobs:
         run: |
           python -m venv .venv
           .venv/bin/pip install -q -r requirements.txt
-          # Extras are fine: signalwire-sdk[search]==3.7.5 counts as the pin.
-          grep -qE '^signalwire-sdk(\[[a-z0-9,-]+\])?==3\.7\.5[[:space:]]*(#.*)?$' requirements.txt \
-            || { echo "::error file=$RECIPE/requirements.txt::must pin signalwire-sdk==3.7.5"; exit 1; }
+          # Extras are fine: signalwire-sdk[search]==$SDK_PIN counts as the pin.
+          # The dots are escaped so the version is matched literally, not as "any char".
+          esc="${SDK_PIN//./\\.}"
+          grep -qE "^signalwire-sdk(\[[a-z0-9,-]+\])?==${esc}[[:space:]]*(#.*)?$" requirements.txt \
+            || { echo "::error file=$RECIPE/requirements.txt::must pin signalwire-sdk==$SDK_PIN"; exit 1; }
 
       - name: pytest
         if: hashFiles(format('{0}/tests/*.py', matrix.recipe)) != ''

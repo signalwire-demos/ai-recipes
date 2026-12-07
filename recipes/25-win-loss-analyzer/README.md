@@ -63,9 +63,11 @@ cp .env.example .env    # fill in the SIGNALWIRE_* keys, PUBLIC_URL and basic au
 
 `SUMMARY_SOURCE` in `.env` picks what `analyze.py` reads. `fixtures` (the default) reads the
 bundled synthetic calls, and `local` reads what `on_summary` stored from your real calls.
-`signalwire` (pulling summaries over REST) is TODO(blocked: signalwire-sdk 3.7.5 has no
-REST endpoint that returns post-prompt summaries), so it exits with that message instead of
-guessing.
+`signalwire` (pulling summaries over REST) is TODO(blocked: signalwire-sdk 3.7.5 and 3.18.2
+have no REST endpoint that returns post-prompt summaries), so it exits with that message
+instead of guessing. Summaries are pushed to `post_prompt_url`, never pulled: no voice-log
+type in either version carries `summary` or `post_prompt_result`, which is why `local` reads
+what `on_summary` stored.
 
 ## Run locally
 

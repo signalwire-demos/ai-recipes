@@ -115,8 +115,10 @@ In the SignalWire Dashboard:
    - A **SWML Webhook** resource at `https://<your-tunnel>/sms`, used for messaging. This is
      the route in the AI chat docs: SignalWire POSTs JSON `{"message": {"from", "to", "body"}}`
      and sends the `reply` from the messaging SWML the app returns. TODO(blocked: needs live
-     verification) SDK 3.7.5 can't create a messaging SWML webhook (`fabric.swml_webhooks.create`
-     types `used_for` as `calling` only), so do this step in the Dashboard.
+     verification) SDK 3.7.5 and 3.18.2 can't create a messaging SWML webhook
+     (`fabric.swml_webhooks.create` types `used_for` as `calling` only), so do this step in
+     the Dashboard. Note the shared `UsedForType` alias *does* allow `messaging` in both
+     versions — it is `create()` alone that narrows it, so reading the alias misleads.
    - A **cXML Webhook** resource at `https://<your-tunnel>/sms`, method POST. SignalWire POSTs
      a form (`From`, `To`, `Body`, `MessageSid`) and sends the `<Message>` from the cXML the
      app returns. From code: `client.phone_numbers.update(number_id,

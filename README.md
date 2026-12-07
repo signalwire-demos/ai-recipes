@@ -5,7 +5,7 @@ shows one governance idea in code: a tool that only exists in one step, a handle
 moves the call, or data the model never sees. The model makes the conversation natural;
 the code decides what happens.
 
-Every recipe is self-contained: its own `requirements.txt` (pinned `signalwire-sdk==3.7.5`),
+Every recipe is self-contained: its own `requirements.txt` (pinned `signalwire-sdk==3.18.2`),
 `.env.example`, tests, Dockerfile and a README with the same 7 sections. Third-party
 systems are mocked under `data/`, so a clean clone runs with only a SignalWire Space.
 

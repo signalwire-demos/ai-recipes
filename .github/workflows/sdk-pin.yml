@@ -1,0 +1,31 @@
+name: SDK pin
+
+# Nothing was watching the pin, so it sat eleven releases behind for weeks: CI
+# runs only on push and pull_request, and no one pushed. This is the watcher.
+#
+# It reports; it does not bump. A bump has to be read by a person -- an additive
+# SWML field once broke a golden-file test that looked unrelated to the SDK, and
+# the obvious automatic fix for it was the wrong one.
+
+on:
+  schedule:
+    # Mondays. Not on the hour: GitHub delays scheduled runs at popular times.
+    - cron: "17 9 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pin:
+    name: Pinned SDK is current and consistent
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      # PyYAML only. The checker deliberately does not install signalwire-sdk:
+      # it should not depend on the package whose version it is checking.
+      - run: pip install -q "PyYAML==6.0.3"
+      - run: python scripts/check_sdk_pin.py
