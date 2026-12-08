@@ -25,11 +25,13 @@ from pathlib import Path
 
 import yaml
 from fastapi.responses import HTMLResponse
+from fastapi.staticfiles import StaticFiles
 from signalwire import AgentServer
 
 ROOT = Path(__file__).resolve().parent
 RECIPES = ROOT / "recipes"
 NUMBERS = ROOT / "numbers.json"
+STATIC = ROOT / "static"
 
 # Every `ready` recipe that exposes a module-level `agent`, needs nothing beyond
 # requirements.txt here, and runs in one process. That leaves out 02 (a CPU torch
@@ -135,21 +137,119 @@ def load_agent(slug: str):
     return agent
 
 
+# Surfaces, foregrounds and type below are the SignalWire DTCG token values,
+# copied rather than invented. The system is deliberately restrained: headings
+# are neutral, and fuchsia appears only on the thing you are meant to act on --
+# here, the number to call.
 INDEX_CSS = """
-:root { color-scheme: light dark; }
-body { font: 16px/1.5 ui-sans-serif, system-ui, sans-serif; margin: 0 auto;
-       max-width: 48rem; padding: 2.5rem 1.25rem; }
-h1 { font-size: 1.4rem; margin: 0 0 .25rem; }
-p.lede { margin: 0 0 2rem; opacity: .7; }
-ol { list-style: none; margin: 0; padding: 0; }
-li { border-top: 1px solid rgba(128,128,128,.3); padding: .7rem 0;
-     display: flex; gap: .75rem; align-items: baseline; }
-li:last-child { border-bottom: 1px solid rgba(128,128,128,.3); }
-.num { font-variant-numeric: tabular-nums; opacity: .5; min-width: 2ch; }
-.title { flex: 1; }
-code { font-size: .85em; opacity: .75; }
-.call { font-variant-numeric: tabular-nums; white-space: nowrap; font-weight: 600; }
-.nocall { opacity: .4; white-space: nowrap; }
+/* Served from this host, not a font CDN: no third-party request from a public
+   page. Latin subset only, and the two variable faces cover both weights. */
+@font-face { font-family: 'Instrument Sans'; font-style: normal; font-weight: 600;
+  font-display: swap; src: url('/static/fonts/instrument-sans.woff2') format('woff2'); }
+@font-face { font-family: 'Instrument Sans'; font-style: normal; font-weight: 700;
+  font-display: swap; src: url('/static/fonts/instrument-sans.woff2') format('woff2'); }
+@font-face { font-family: 'JetBrains Mono'; font-style: normal; font-weight: 400;
+  font-display: swap; src: url('/static/fonts/jetbrains-mono.woff2') format('woff2'); }
+@font-face { font-family: 'Lexend'; font-style: normal; font-weight: 400;
+  font-display: swap; src: url('/static/fonts/lexend.woff2') format('woff2'); }
+@font-face { font-family: 'Lexend'; font-style: normal; font-weight: 500;
+  font-display: swap; src: url('/static/fonts/lexend.woff2') format('woff2'); }
+
+:root {
+  color-scheme: dark light;
+  --page: #0e0e18; --surface: #181a28; --raised: #222436;
+  --fg: #f0f0f4; --fg-muted: #a0a0aa; --fg-subtle: #73737e;
+  --heading: #f0f0f4; --accent: #F72A72; --hairline: rgba(255,255,255,.12);
+  --shadow: 0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.33);
+  --inset: inset 0 1px 0 rgba(255,255,255,.06);
+  --font-heading: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-body: 'Lexend', ui-sans-serif, system-ui, sans-serif;
+  --font-code: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+}
+@media (prefers-color-scheme: light) {
+  :root {
+    --page: #FAFBFC; --surface: #F3F4F6; --raised: #E8EAF0;
+    --fg: #1A1A18; --fg-muted: #737371; --fg-subtle: #A8A8A6;
+    --heading: #070c2d; --hairline: rgba(7,12,45,.12);
+    --shadow: 0 1px 2px rgba(7,12,45,.08), 0 8px 24px rgba(7,12,45,.08);
+    --inset: inset 0 1px 0 rgba(255,255,255,.9);
+  }
+  .logo-dark { display: none; }
+}
+@media (prefers-color-scheme: dark) { .logo-light { display: none; } }
+
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--page); color: var(--fg);
+  font-family: var(--font-body); font-size: 16px; line-height: 1.7;
+  /* Fractal noise at 1.5%, the system's grain over every surface. */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.015'/%3E%3C/svg%3E");
+}
+.wrap { max-width: 68rem; margin: 0 auto; padding: 3.5rem 1.25rem 5rem; }
+header { margin-bottom: 3rem; }
+header img { height: 30px; width: auto; margin-bottom: 2rem; display: block; }
+.eyebrow {
+  font-family: var(--font-code); font-size: 13px; letter-spacing: .14em;
+  text-transform: uppercase; color: var(--accent); margin: 0 0 .6rem;
+}
+h1 {
+  font-family: var(--font-heading); font-weight: 700;
+  font-size: clamp(2rem, 4.5vw, 3.25rem); line-height: 1.2;
+  letter-spacing: -0.02em; color: var(--heading); margin: 0 0 .75rem;
+}
+p.lede { margin: 0; color: var(--fg-muted); max-width: 60ch; font-size: 18px; }
+p.lede code { font-family: var(--font-code); font-size: .85em; color: var(--fg); }
+
+.grid {
+  list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem;
+  grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr));
+}
+.card {
+  background: var(--raised); border-radius: 14px; padding: 1.1rem 1.2rem 1.2rem;
+  box-shadow: var(--shadow), var(--inset);
+  display: flex; flex-direction: column; gap: .5rem;
+  transition: box-shadow .18s ease, transform .18s ease;
+}
+.card:hover, .card:focus-within {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow), var(--inset), 0 0 0 1px rgba(247,42,114,.35),
+              0 8px 32px rgba(247,42,114,.22);
+}
+.meta {
+  display: flex; justify-content: space-between; gap: 1rem;
+  font-family: var(--font-code); font-size: 13px; color: var(--fg-subtle);
+}
+.card h2 {
+  font-family: var(--font-heading); font-weight: 600; font-size: 1.125rem;
+  line-height: 1.3; letter-spacing: -0.01em; color: var(--heading); margin: 0;
+}
+.card h2 a { color: inherit; text-decoration: none; }
+.card h2 a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.call {
+  /* Hugs its text rather than filling the card: seventeen full-width fuchsia
+     bars would make the accent the background instead of the signal. */
+  display: inline-flex; align-self: flex-start; align-items: center;
+  justify-content: center;
+  min-height: 48px; padding: 0 1.1rem; border-radius: 10px;
+  background: var(--accent); color: #fff; text-decoration: none;
+  font-weight: 600; font-size: 20px; font-variant-numeric: tabular-nums;
+  white-space: nowrap; margin-top: .25rem;
+}
+.call:hover { filter: brightness(1.08); }
+.nocall {
+  display: inline-flex; align-items: center; min-height: 48px;
+  color: var(--fg-subtle); font-family: var(--font-code); font-size: 14px;
+  margin-top: .25rem;
+}
+.path {
+  font-family: var(--font-code); font-size: 13px; color: var(--fg-muted);
+  word-break: break-all;
+}
+footer {
+  margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid var(--hairline);
+  color: var(--fg-subtle); font-family: var(--font-code); font-size: 13px;
+}
+footer a { color: var(--accent); }
 """
 
 
@@ -157,10 +257,13 @@ def index_html(entries: list[dict]) -> str:
     # A number only appears once it is pointed at this host, so the page can
     # never advertise a line that rings into nothing.
     rows = "\n".join(
-        '<li><span class="num">{num}</span>'
-        '<span class="title"><a href="{path}/">{title}</a></span>'
-        "{call}<code>{path}</code></li>".format(
+        '<li class="card">'
+        '<div class="meta"><span>{num}</span><span>{channels}</span></div>'
+        '<h2><a href="{path}/">{title}</a></h2>'
+        "{call}"
+        '<div class="path">{path}</div></li>'.format(
             num=html.escape(e["slug"].split("-", 1)[0]),
+            channels=html.escape(" / ".join(e.get("channels") or [])),
             path=html.escape(e["path"]),
             title=html.escape(e["title"]),
             call=(
@@ -178,7 +281,7 @@ def index_html(entries: list[dict]) -> str:
         f"{len(entries)} agents on this host. "
         + (
             f"{dialable_count} {'has' if dialable_count == 1 else 'have'} a number "
-            "you can call right now; tap one to dial. "
+            "you can call right now — tap one to dial. "
             if dialable_count
             else "Point a phone number at a path to call one. "
         )
@@ -189,9 +292,17 @@ def index_html(entries: list[dict]) -> str:
         '<meta name=viewport content="width=device-width,initial-scale=1">'
         "<title>SignalWire AI Recipes</title>"
         f"<style>{INDEX_CSS}</style>"
-        "<h1>SignalWire AI Recipes</h1>"
-        f"<p class=lede>{lede}</p>"
-        f"<ol>{rows}</ol></html>"
+        '<div class="wrap"><header>'
+        '<img class="logo-dark" src="/static/signalwire-logo-dark.svg" alt="SignalWire">'
+        '<img class="logo-light" src="/static/signalwire-logo-light.svg" alt="SignalWire">'
+        '<p class="eyebrow">Demo host</p>'
+        "<h1>AI Recipes</h1>"
+        f'<p class="lede">{lede}</p></header>'
+        f'<ol class="grid">{rows}</ol>'
+        '<footer>Every agent here is a recipe you can read and run yourself: '
+        '<a href="https://github.com/signalwire-demos/ai-recipes">'
+        "github.com/signalwire-demos/ai-recipes</a></footer>"
+        "</div></html>"
     )
 
 
@@ -221,6 +332,9 @@ def build(slugs: list[str]) -> AgentServer:
         # reassemble it by hand or in a script.
         "demos": [{**e, "url": f"{public_url}{e['path']}"} for e in entries],
     }
+
+    # The brand logos, the only assets this host serves.
+    server.app.mount("/static", StaticFiles(directory=STATIC), name="static")
 
     @server.app.get("/", response_class=HTMLResponse)
     def index() -> str:
