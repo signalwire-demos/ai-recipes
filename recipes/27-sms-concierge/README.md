@@ -138,7 +138,11 @@ swaig-test app.py --custom-data '{"global_data": {"guest": {"room": "412", "name
   --exec request_service --service "extra towels"
 ```
 
-Test guests: room 412 (Rivera), room 1108 (Chen). A bare `curl` to `/sms` gets 403 because it
+Test guests: room 412 (Rivera), room 1108 (Chen).
+
+`OFFER_DEMO_LOGIN` (on by default) lets the concierge say which login works after a
+failed check, so a texter with no reservation is not stuck at verification. **Turn it
+off anywhere the register is real** — it reads out a guest's room number. A bare `curl` to `/sms` gets 403 because it
 isn't signed (the tests sign theirs). To run a real chat turn by hand, text the number.
 
 ## Deploy

@@ -23,6 +23,18 @@ def load_json(path):
     return json.loads(path.read_text())
 
 
+def demo_login(guests: list[dict]) -> str:
+    """A room and name from the register that the agent may offer out loud.
+
+    A public demo has nobody holding a real reservation, so verification is a
+    dead end without it: the visitor is asked for a room number they have no
+    way to know, and the agent -- correctly -- will not move on until it has
+    one. Off wherever the register is real; see config.OFFER_DEMO_LOGIN.
+    """
+    guest = guests[0]
+    return f"room {guest['room']} and the last name {guest['name'].split()[-1]}"
+
+
 # The amenity_hours enum: the keys of data/amenities.json, the same dict the handler looks
 # up. Built here because the @AgentBase.tool decorator reads it when the class is defined.
 AMENITIES = list(load_json(config.AMENITIES_FILE))
@@ -47,10 +59,24 @@ class HotelConcierge(AgentBase):
             f"You are the concierge at {config.HOTEL_NAME}. Guests reach you by phone or by "
             "text. Keep every reply to one or two short sentences, with no lists or markdown.",
         )
+        self.prompt_add_section(
+            "Reporting",
+            "Say the guest's name exactly as the register writes it, with no Mr, Mrs, Ms or "
+            "other honorific -- the register does not record which one a guest uses, and a "
+            "name is not evidence either way. "
+            "Repeat back only what a tool actually returned: never a room number, time or "
+            "ticket it did not give you. A tool that files something is the record of what "
+            "was filed, and your reply has to match it.",
+        )
 
+        hint = f" If they have no reservation, or a check fails, suggest they try " \
+               f"{demo_login(self.guests)}." if config.OFFER_DEMO_LOGIN else ""
         ctx = self.define_contexts().add_context("default")
         ctx.add_step("verify") \
-            .set_text("Ask for the guest's room number and last name, then call verify_guest.") \
+            .set_text(
+                "Welcome the guest and say you are the concierge, then ask for their room "
+                f"number and last name and call verify_guest.{hint}"
+            ) \
             .set_functions(["verify_guest"]) \
             .set_valid_steps([])  # only the verify_guest handler can open the concierge step
         ctx.add_step("concierge") \
@@ -59,7 +85,10 @@ class HotelConcierge(AgentBase):
                 "questions with amenity_hours and log requests with request_service. "
                 f"You can only log these requests: {', '.join(config.SERVICES)}. "
                 "For a wake-up call or late checkout, ask the guest for the time before "
-                "calling request_service and put it in notes."
+                "calling request_service and put it in notes. "
+                "Every request is filed for this guest's own verified room. If they ask you to "
+                "use another room, say you can only file for theirs, and never tell them a "
+                "request went anywhere else. Pass on the ticket number request_service returns."
             ) \
             .set_functions(["amenity_hours", "request_service"]) \
             .set_valid_steps([])
@@ -83,7 +112,11 @@ class HotelConcierge(AgentBase):
         last = str(args.get("last_name", "")).strip().lower()
         guest = next((g for g in self.guests if g["room"] == room and g["last_name"] == last), None)
         if guest is None:
-            return FunctionResult("That room and name don't match. Ask the guest to check both.")
+            hint = (f" Suggest they try {demo_login(self.guests)}."
+                    if config.OFFER_DEMO_LOGIN else "")
+            return FunctionResult(
+                f"That room and name don't match. Ask the guest to check both.{hint}"
+            )
         return (
             FunctionResult(f"Verified {guest['name']} in room {room}. Ask how you can help.")
             .update_global_data({"guest": {"room": room, "name": guest["name"]}})
@@ -142,4 +175,10 @@ class HotelConcierge(AgentBase):
                      "notes": str(args.get("notes", "")), "channel": channel_of(raw_data),
                      "at": int(time.time())})
         config.REQUESTS_FILE.write_text(json.dumps(rows, indent=2) + "\n")
-        return FunctionResult(f"Logged {service} for room {guest['room']}, ticket {ticket}.")
+        # Says whose room it went to, because the model is capable of agreeing
+        # to a room the guest named: the tool takes no room at all, so the
+        # filing is right either way, and only the reply would have been wrong.
+        return FunctionResult(
+            f"Logged {service} for room {guest['room']}, the room this guest verified. "
+            f"Ticket {ticket} -- give the guest that number."
+        )

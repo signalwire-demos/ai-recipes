@@ -105,6 +105,11 @@ curl -s localhost:3000/site/widget-config.js   # what the page learns: endpoint 
 
 Test guests: room 412 (Rivera), room 1108 (Chen).
 
+`verify_guest` is the only tool until one of those matches, so a visitor with no
+reservation gets nowhere. `OFFER_DEMO_LOGIN` (on by default) lets the concierge
+say which login works, on the page and again after a failed check. **Turn it off
+anywhere the register is real** — it reads out a guest's room number.
+
 Verified live on 2026-10-30: the gateway flow (`start`, then chat turns on the handle) ran
 through a tunnel against the AI Chat service, and the agent verified a guest and logged a
 request with `channel: text`.
@@ -124,6 +129,7 @@ suited as is, because requests are appended to a local JSON file.
 ## What to change first
 
 Open `config.py`: `WIDGET` sets the widget's placement (`position`) and branding (`title`,
-`color`), `ALLOWED_ORIGINS` / `CHAT_ALLOWED_ORIGINS` list the sites that may embed it, and
+`color`), `OFFER_DEMO_LOGIN` controls the login hint above,
+`ALLOWED_ORIGINS` / `CHAT_ALLOWED_ORIGINS` list the sites that may embed it, and
 `SERVICES` is the tool set. The agent itself is in `concierge.py`; change it there and voice
 and web chat change together.

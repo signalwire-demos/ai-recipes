@@ -5,19 +5,101 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Example Harbor Hotel</title>
   <style>
-    body { margin: 0; font: 16px/1.5 system-ui, sans-serif; color: #1d2733; background: #f6f7f9; }
-    header { background: #0b5cad; color: #fff; padding: 48px 24px; text-align: center; }
-    header h1 { margin: 0 0 8px; font-size: 2rem; }
-    main { max-width: 760px; margin: 0 auto; padding: 24px 16px 96px; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
-    .card { background: #fff; border-radius: 8px; padding: 16px; box-shadow: 0 1px 3px rgb(0 0 0 / .08); }
-    .card h3 { margin: 0 0 4px; }
+    /* Served from this recipe, not a font CDN: no third-party request, and the
+       page still looks right run standalone. Both faces are variable. */
+    @font-face { font-family: 'Instrument Sans'; font-weight: 600 700; font-style: normal;
+      font-display: swap; src: url('fonts/instrument-sans.woff2') format('woff2'); }
+    @font-face { font-family: 'Lexend'; font-weight: 400 500; font-style: normal;
+      font-display: swap; src: url('fonts/lexend.woff2') format('woff2'); }
+
+    /* The SignalWire DTCG token values, the same set the demo host's index uses.
+       Fuchsia is scarce on purpose: it marks the one thing to act on. */
+    :root {
+      color-scheme: dark light;
+      --page: #0e0e18; --surface: #181a28; --raised: #222436;
+      --fg: #f0f0f4; --fg-muted: #a0a0aa; --fg-subtle: #73737e;
+      --heading: #f0f0f4; --accent: #F72A72; --hairline: rgba(255,255,255,.12);
+      --shadow: 0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.33);
+      --inset: inset 0 1px 0 rgba(255,255,255,.06);
+      --font-heading: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
+      --font-body: 'Lexend', ui-sans-serif, system-ui, sans-serif;
+    }
+    @media (prefers-color-scheme: light) {
+      :root {
+        --page: #FAFBFC; --surface: #F3F4F6; --raised: #FFFFFF;
+        --fg: #1A1A18; --fg-muted: #737371; --fg-subtle: #A8A8A6;
+        --heading: #070c2d; --hairline: rgba(7,12,45,.12);
+        --shadow: 0 1px 2px rgba(7,12,45,.08), 0 8px 24px rgba(7,12,45,.08);
+        --inset: inset 0 1px 0 rgba(255,255,255,.9);
+      }
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; background: var(--page); color: var(--fg);
+      font-family: var(--font-body); font-size: 16px; line-height: 1.7;
+      -webkit-font-smoothing: antialiased;
+    }
+    header {
+      border-bottom: 1px solid var(--hairline); background: var(--surface);
+      padding: 4.5rem 1.5rem 3.5rem; text-align: center;
+    }
+    .eyebrow {
+      font-family: var(--font-heading); font-size: 12px; letter-spacing: .14em;
+      text-transform: uppercase; color: var(--accent); margin: 0 0 .7rem;
+    }
+    header h1 {
+      font-family: var(--font-heading); font-weight: 700;
+      font-size: clamp(2rem, 5vw, 3rem); line-height: 1.05;
+      letter-spacing: -0.02em; color: var(--heading); margin: 0 0 .75rem;
+    }
+    header .lede { margin: 0 auto; max-width: 56ch; color: var(--fg-muted); }
+    main { max-width: 860px; margin: 0 auto; padding: 3rem 1.5rem 7rem; }
+    h2 {
+      font-family: var(--font-heading); font-weight: 700; font-size: 1.5rem;
+      letter-spacing: -0.01em; color: var(--heading); margin: 0 0 1.25rem;
+    }
+    .grid {
+      display: grid; gap: 1rem; list-style: none; padding: 0; margin: 0;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    }
+    .card {
+      background: var(--raised); border-radius: 14px; padding: 1.2rem;
+      box-shadow: var(--shadow), var(--inset);
+      transition: box-shadow .18s ease, transform .18s ease;
+    }
+    .card:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow), var(--inset), 0 0 0 1px rgba(247,42,114,.35);
+    }
+    .card h3 {
+      font-family: var(--font-heading); font-weight: 600; font-size: 1.05rem;
+      color: var(--heading); margin: 0 0 .3rem;
+    }
+    .card p { margin: 0; color: var(--fg-muted); font-size: 15px; }
+
+    /* The visitor has no reservation, so the credentials that work are on the
+       page. Without them the chat correctly refuses to go anywhere. */
+    .try {
+      margin-top: 2.5rem; padding: 1.4rem 1.5rem; border-radius: 14px;
+      background: var(--raised); box-shadow: var(--shadow), var(--inset);
+      border-left: 3px solid var(--accent);
+    }
+    .try h3 {
+      font-family: var(--font-heading); font-weight: 600; font-size: 1.05rem;
+      color: var(--heading); margin: 0 0 .4rem;
+    }
+    .try p { margin: 0 0 .7rem; color: var(--fg-muted); }
+    .try p:last-child { margin-bottom: 0; }
+    .try b { color: var(--fg); font-weight: 500; }
   </style>
 </head>
 <body>
   <header>
+    <p class="eyebrow">SignalWire demo</p>
     <h1>Example Harbor Hotel</h1>
-    <p>A sample static site. The chat bubble in the corner is the same concierge that answers the phone.</p>
+    <p class="lede">A sample site. The chat bubble in the corner is the same
+      concierge that answers the phone &mdash; one agent definition, two channels.</p>
   </header>
   <main>
     <h2>During your stay</h2>
@@ -26,8 +108,16 @@
       <div class="card"><h3>Breakfast</h3><p>Served every morning in the Atrium.</p></div>
       <div class="card"><h3>Spa</h3><p>Massages and treatments. Booking recommended.</p></div>
     </div>
-    <p>Staying with us? Open the chat and give your room number and last name to request
-      towels, housekeeping, a late checkout or a wake-up call. Try room 412, Rivera.</p>
+
+    <div class="try">
+      <h3>Try it</h3>
+      <p>Open the chat and give a room number and last name. The concierge will
+        not do anything else until one matches the register, so use a guest who
+        is actually on it: <b>room 412, Rivera</b> or <b>room 1108, Chen</b>.</p>
+      <p>Once you are verified, ask about the pool, breakfast, the gym, the spa
+        or parking, or request towels, housekeeping, a late checkout, a wake-up
+        call or the room service menu.</p>
+    </div>
   </main>
 
   <!-- The widget: two script tags. To embed it on another site, use absolute URLs to this app

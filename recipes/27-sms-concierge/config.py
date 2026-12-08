@@ -42,6 +42,11 @@ LANGUAGE_CODE = "en-US"
 SERVICES = ("extra towels", "housekeeping", "late checkout", "wake-up call", "room service menu")
 
 GUESTS_FILE = HERE / "data" / "guests.json"          # mock property-management system
+# The demo register holds nobody real, so the concierge may offer a login that
+# works -- without it a visitor is asked for a room number they cannot know.
+# Set this false anywhere the register is real: it hands out a guest's room.
+OFFER_DEMO_LOGIN = os.environ.get("OFFER_DEMO_LOGIN", "1").strip().lower() \
+    not in ("0", "false", "no")
 AMENITIES_FILE = HERE / "data" / "amenities.json"
 REQUESTS_FILE = Path(os.environ.get("REQUESTS_FILE", HERE / "data" / "requests.json"))
 
