@@ -168,3 +168,20 @@ def test_demos_json_carries_the_number_field(client):
     http, _ = client
     for demo in http.get("/demos.json").json()["demos"]:
         assert "number" in demo, f"{demo['slug']} has no number field"
+
+
+def test_the_brand_logos_are_actually_served(client):
+    http, _ = client
+    for theme in ("dark", "light"):
+        r = http.get(f"/static/signalwire-logo-{theme}.svg")
+        assert r.status_code == 200, f"logo-{theme} is referenced but not served"
+        assert r.content.lstrip().startswith(b"<?xml"), "not an SVG"
+
+
+def test_the_index_references_only_assets_this_host_serves(client):
+    http, _ = client
+    page = http.get("/").text
+    for src in re.findall(r'src="([^"]+)"', page):
+        if src.startswith("http"):
+            continue                      # fonts, handled by the CDN
+        assert http.get(src).status_code == 200, f"{src} is referenced but 404s"
