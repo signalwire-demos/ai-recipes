@@ -109,8 +109,15 @@ put lasting changes in the repo's secrets and variables.
 
 Run the **Provision numbers** workflow (Actions → Run workflow). It is
 dispatch-only and plans unless you pick `apply`, it defaults to the slugs the
-deployed host actually serves, and on `apply` it opens a PR with `numbers.json`
-and the regenerated README. Nothing needs credentials on your machine.
+deployed host actually serves, and on `apply` it records `numbers.json` and the
+regenerated README. Nothing needs credentials on your machine.
+
+Recording currently stops at a pushed branch: this org does not allow GitHub
+Actions to open pull requests, so the run prints a link and you open it. The run
+stays green either way — the numbers are bought before that step, and a red run
+would read as though they were not. Turning on *Allow GitHub Actions to create
+and approve pull requests* (Settings → Actions) would let it open the PR itself;
+the workflow already handles both.
 
 The script underneath is `scripts/provision_demo_numbers.py`, which you can also
 run locally. It buys one number per recipe and points it at that recipe's route.
