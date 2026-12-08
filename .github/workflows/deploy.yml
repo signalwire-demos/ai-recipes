@@ -171,6 +171,60 @@ jobs:
 
           # A boot that mounts nothing still answers /health, so count the demos.
           count=$(curl -fsS -m 10 "https://${DOMAIN}/demos.json" | jq -r '.count // 0')
+          echo "DEMO_COUNT=${count}" >> "$GITHUB_ENV"
           echo "mounted demos: $count"
           [[ "$count" -gt 0 ]] || { echo "::error::deployed with no demos mounted"; exit 1; }
           echo "::notice::https://${DOMAIN} is live with $count demos"
+
+      - name: Tell Slack
+        if: always()
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          STATUS: ${{ job.status }}
+          ACTOR: ${{ github.actor }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [[ -z "$SLACK_WEBHOOK_URL" ]]; then
+            echo "::warning::SLACK_WEBHOOK_URL is unset, so this deploy went unannounced"
+            exit 0
+          fi
+
+          if [[ "$STATUS" == "success" ]]; then
+            colour=good
+            title="✅ ${APP} deployed"
+            demos="${DEMO_COUNT:-?} mounted"
+          else
+            colour=danger
+            title="❌ ${APP} deploy ${STATUS}"
+            # On failure the count is whatever the run reached, which is usually
+            # nothing -- say so rather than implying a healthy host.
+            demos="${DEMO_COUNT:-not reached}"
+          fi
+
+          # jq builds the payload: a commit subject containing a quote or a
+          # backslash would otherwise produce malformed JSON that Slack drops.
+          payload=$(jq -n \
+            --arg colour "$colour" --arg title "$title" \
+            --arg app "$APP" --arg url "https://${DOMAIN}" --arg demos "$demos" \
+            --arg actor "$ACTOR" --arg run "$RUN_URL" \
+            --arg msg "$(git log -1 --pretty=%s 2>/dev/null || echo '(unknown commit)')" '
+            {attachments: [{
+              color: $colour,
+              title: $title,
+              fields: [
+                {title: "Demos",  value: $demos, short: true},
+                {title: "By",     value: $actor, short: true},
+                {title: "Commit", value: $msg,   short: false},
+                {title: "URL",    value: $url,   short: false}
+              ],
+              footer: ("<" + $run + "|View run>")
+            }]}')
+
+          code=$(curl -s -o /dev/null -w '%{http_code}' -m 15 -X POST \
+            -H 'Content-type: application/json' --data "$payload" "$SLACK_WEBHOOK_URL")
+          if [[ "$code" == "200" ]]; then
+            echo "told Slack: $title"
+          else
+            # Never fail the job over this -- the deploy already happened.
+            echo "::warning::Slack returned $code; the deploy itself was ${STATUS}"
+          fi

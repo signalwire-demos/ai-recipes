@@ -22,6 +22,10 @@ if it is missing, sets config, sets the domain, pushes, enables the certificate,
 then verifies the host answers with its demos mounted. `workflow_dispatch` runs
 the same thing by hand.
 
+Every deploy posts to Slack, success or failure, with the number of demos the
+host came up with. A deploy that mounts nothing is the failure worth seeing, and
+"deployed successfully" does not say it.
+
 Nobody needs SSH access for this. The deploy key lives in the
 `signalwire-demos` org secrets — `DOKKU_HOST` and `DOKKU_SSH_PRIVATE_KEY` — and
 is already registered on the host, which is how the rest of the demo fleet
