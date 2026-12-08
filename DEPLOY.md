@@ -112,6 +112,22 @@ dispatch-only and plans unless you pick `apply`, it defaults to the slugs the
 deployed host actually serves, and on `apply` it records `numbers.json` and the
 regenerated README. Nothing needs credentials on your machine.
 
+### Adding a demo means two deploys, in this order
+
+Provisioning reads the **live** host's `/demos.json`, not the repo, so a recipe
+has to be deployed before it can get a number:
+
+1. Merge the recipe — add the slug to `DEFAULT_DEMOS`, not just `status: ready`.
+2. Let the deploy finish. The host now serves it.
+3. Run **Provision numbers**. It buys only what is missing; numbers already
+   named `ai-recipes <slug>` are reused, so re-running is safe and free.
+4. Merge the `numbers/*` branch it pushes.
+5. That merge deploys again, and the number appears on the page.
+
+Run it before step 2 and it does nothing at all — correctly, since the route it
+would point at does not answer yet. The number is live from step 3; only the
+page and the README wait for step 5.
+
 Recording currently stops at a pushed branch: this org does not allow GitHub
 Actions to open pull requests, so the run prints a link and you open it. The run
 stays green either way — the numbers are bought before that step, and a red run
