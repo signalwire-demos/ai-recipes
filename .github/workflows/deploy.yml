@@ -39,15 +39,15 @@ jobs:
           DOKKU_HOST: ${{ secrets.DOKKU_HOST }}
           DOKKU_SSH_PRIVATE_KEY: ${{ secrets.DOKKU_SSH_PRIVATE_KEY }}
           SIGNALWIRE_PROJECT_ID: ${{ secrets.SIGNALWIRE_PROJECT_ID }}
-          SIGNALWIRE_API_TOKEN: ${{ secrets.SIGNALWIRE_API_TOKEN }}
-          SIGNALWIRE_SPACE: ${{ secrets.SIGNALWIRE_SPACE }}
+          SIGNALWIRE_TOKEN: ${{ secrets.SIGNALWIRE_TOKEN }}
+          SIGNALWIRE_SPACE_NAME: ${{ secrets.SIGNALWIRE_SPACE_NAME }}
           SWML_BASIC_AUTH_PASSWORD: ${{ secrets.SWML_BASIC_AUTH_PASSWORD }}
         run: |
           # Fail here with a name rather than three steps later with a stack
           # trace, or worse, a green deploy serving an agent with no auth.
           missing=()
           for k in DOKKU_HOST DOKKU_SSH_PRIVATE_KEY SIGNALWIRE_PROJECT_ID \
-                   SIGNALWIRE_API_TOKEN SIGNALWIRE_SPACE SWML_BASIC_AUTH_PASSWORD; do
+                   SIGNALWIRE_TOKEN SIGNALWIRE_SPACE_NAME SWML_BASIC_AUTH_PASSWORD; do
             [[ -n "${!k}" ]] || missing+=("$k")
           done
           if (( ${#missing[@]} )); then
@@ -92,19 +92,27 @@ jobs:
       - name: Set config
         env:
           SIGNALWIRE_PROJECT_ID: ${{ secrets.SIGNALWIRE_PROJECT_ID }}
-          SIGNALWIRE_API_TOKEN: ${{ secrets.SIGNALWIRE_API_TOKEN }}
-          SIGNALWIRE_SPACE: ${{ secrets.SIGNALWIRE_SPACE }}
+          SIGNALWIRE_TOKEN: ${{ secrets.SIGNALWIRE_TOKEN }}
+          SIGNALWIRE_SPACE_NAME: ${{ secrets.SIGNALWIRE_SPACE_NAME }}
           SWML_BASIC_AUTH_USER: ${{ secrets.SWML_BASIC_AUTH_USER || 'recipe' }}
           SWML_BASIC_AUTH_PASSWORD: ${{ secrets.SWML_BASIC_AUTH_PASSWORD }}
           DEMOS: ${{ vars.DEMOS }}
         run: |
+          # The org names these secrets differently from what the recipes read,
+          # and holds a space name where the SDK wants a host. Translate here --
+          # this is the only place the two namings meet.
+          space="$SIGNALWIRE_SPACE_NAME"
+          if [[ "$space" != *.* ]]; then
+            space="${space}.signalwire.com"
+          fi
+
           # --no-restart: the git push below is what restarts the app. Output is
           # dropped because config:set echoes what it set.
           args=(
             "PUBLIC_URL=https://${DOMAIN}"
             "SIGNALWIRE_PROJECT_ID=${SIGNALWIRE_PROJECT_ID}"
-            "SIGNALWIRE_API_TOKEN=${SIGNALWIRE_API_TOKEN}"
-            "SIGNALWIRE_SPACE=${SIGNALWIRE_SPACE}"
+            "SIGNALWIRE_API_TOKEN=${SIGNALWIRE_TOKEN}"
+            "SIGNALWIRE_SPACE=${space}"
             "SWML_BASIC_AUTH_USER=${SWML_BASIC_AUTH_USER}"
             "SWML_BASIC_AUTH_PASSWORD=${SWML_BASIC_AUTH_PASSWORD}"
           )

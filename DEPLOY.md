@@ -36,23 +36,27 @@ Two details worth knowing before changing the workflow:
   every SWAIG callback URL from it, so a wrong value produces an agent that
   answers the call and then 404s every tool it tries.
 
-## One-time setup
+## Credentials
 
-Set these on the repo (Settings → Secrets and variables → Actions). Repo-level,
-not org-level: the org's shared workflow pushes every org secret into every app
-it deploys, so a SignalWire credential set at org level ends up on unrelated
-demos.
+Nothing to set up: the credentials are already org secrets, shared with the rest
+of the demo fleet. The org names two of them differently from what the recipes
+read, so the workflow translates — that step is the only place the two namings
+meet:
 
-| Secret | |
+| What a recipe reads | Org secret |
 |---|---|
-| `SIGNALWIRE_PROJECT_ID` | |
-| `SIGNALWIRE_API_TOKEN` | |
-| `SIGNALWIRE_SPACE` | e.g. `yourspace.signalwire.com` |
-| `SWML_BASIC_AUTH_PASSWORD` | generate one: `python3 -c 'import secrets;print(secrets.token_urlsafe(24))'` |
+| `SIGNALWIRE_PROJECT_ID` | `SIGNALWIRE_PROJECT_ID` |
+| `SIGNALWIRE_API_TOKEN` | `SIGNALWIRE_TOKEN` |
+| `SIGNALWIRE_SPACE` | `SIGNALWIRE_SPACE_NAME`, with `.signalwire.com` appended if it is a bare name |
+| `SWML_BASIC_AUTH_PASSWORD` | `SWML_BASIC_AUTH_PASSWORD` |
 | `SWML_BASIC_AUTH_USER` | optional, defaults to `recipe` |
 
 The workflow fails on its first step, naming what is missing, rather than
 deploying an agent with no auth on it. `change-me` is rejected the same way.
+
+It sets only the keys listed above. The org's shared workflow instead pushes
+every org secret into every app it deploys, which is how unrelated credentials
+end up in a demo's environment.
 
 `BASE_DOMAIN` is an org variable, already set. The workflow falls back to
 `signalwire.io` if it is ever unset.
