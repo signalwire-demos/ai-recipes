@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 AUTH = ("recipe", "test-not-the-placeholder")
-PUBLIC_URL = "https://marketing-demos.signalwire.me"
+PUBLIC_URL = "https://marketing-demos.signalwire.io"
 
 os.environ.update({
     "SWML_BASIC_AUTH_USER": AUTH[0],
@@ -38,7 +38,7 @@ from fastapi.testclient import TestClient  # noqa: E402
 
 @pytest.fixture(scope="module")
 def client():
-    """One server with the whole default set -- 18 recipes in one process."""
+    """One server with the whole default set -- every recipe in one process."""
     server = serve.build(serve.DEFAULT_DEMOS)
     return TestClient(server.app), server
 
@@ -101,3 +101,70 @@ def test_an_unmountable_recipe_fails_loudly(slug, why):
     own AgentServer. Booting with the route quietly missing would be worse."""
     with pytest.raises(SystemExit, match=re.escape(why)):
         serve.load_agent(slug)
+
+
+# --- the index page shows the number each demo answers on --------------------
+#
+# numbers.json is written by provision_demo_numbers.py and committed. Until it
+# exists every demo reads "not yet assigned"; a number appears only once it is
+# pointed at this host, so the page cannot advertise a line that rings nowhere.
+
+def test_no_numbers_file_means_no_numbers(tmp_path, monkeypatch):
+    monkeypatch.setattr(serve, "NUMBERS", tmp_path / "absent.json")
+    assert serve.dialable() == {}
+
+
+def test_only_pointed_numbers_are_offered(tmp_path, monkeypatch):
+    f = tmp_path / "numbers.json"
+    f.write_text(json.dumps({
+        "07-trivia-hotline": {"number": "+19183951340", "pointed": True},
+        "08-bank-balance-line": {"number": "+19183951341", "pointed": False},
+        "09-insurance-claim-intake": {"number": None, "pointed": True},
+    }))
+    monkeypatch.setattr(serve, "NUMBERS", f)
+    assert serve.dialable() == {"07-trivia-hotline": "+19183951340"}
+
+
+def test_a_corrupt_numbers_file_does_not_break_the_boot(tmp_path, monkeypatch):
+    f = tmp_path / "numbers.json"
+    f.write_text("{ not json")
+    monkeypatch.setattr(serve, "NUMBERS", f)
+    assert serve.dialable() == {}
+
+
+@pytest.mark.parametrize("e164, shown", [
+    ("+19183951340", "+1 918 395 1340"),
+    ("+442071234567", "+442071234567"),   # not NANP: left alone
+    ("+1918395134X", "+1918395134X"),     # not digits: left alone
+    ("", ""),
+])
+def test_pretty_only_reformats_what_it_understands(e164, shown):
+    assert serve.pretty(e164) == shown
+
+
+def test_index_dials_a_pointed_number_and_admits_the_rest():
+    page = serve.index_html([
+        {"slug": "07-trivia-hotline", "path": "/07-trivia-hotline",
+         "title": "Trivia Hotline", "number": "+19183951340"},
+        {"slug": "08-bank-balance-line", "path": "/08-bank-balance-line",
+         "title": "Bank Balance", "number": None},
+    ])
+    assert 'href="tel:+19183951340"' in page
+    assert "+1 918 395 1340" in page
+    assert "not yet assigned" in page
+    assert "1 has a number" in page          # singular, not "1 have"
+
+
+def test_index_says_nothing_about_calling_when_no_number_is_assigned():
+    page = serve.index_html([
+        {"slug": "07-trivia-hotline", "path": "/07-trivia-hotline",
+         "title": "Trivia Hotline", "number": None},
+    ])
+    assert "tel:" not in page
+    assert "Point a phone number at a path" in page
+
+
+def test_demos_json_carries_the_number_field(client):
+    http, _ = client
+    for demo in http.get("/demos.json").json()["demos"]:
+        assert "number" in demo, f"{demo['slug']} has no number field"
