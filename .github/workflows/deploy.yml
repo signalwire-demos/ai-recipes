@@ -152,9 +152,12 @@ jobs:
           # Non-fatal: a missing cert is worth a warning, not a failed deploy
           # that leaves the new release unserved.
           active=$(ssh dokku letsencrypt:active "$APP" 2>/dev/null || echo "false")
-          if [[ "$active" != "true" ]]; then
+          if [[ "$active" == "true" ]]; then
+            echo "certificate already active on $DOMAIN"
+          else
+            echo "no certificate on $DOMAIN; requesting one"
             timeout 120 ssh dokku letsencrypt:enable "$APP" \
-              || echo "::warning::no certificate on $DOMAIN yet"
+              || echo "::warning::letsencrypt:enable did not complete for $DOMAIN"
           fi
 
       - name: The host answers, with its demos mounted
