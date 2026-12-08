@@ -142,6 +142,19 @@ def load_agent(slug: str):
 # are neutral, and fuchsia appears only on the thing you are meant to act on --
 # here, the number to call.
 INDEX_CSS = """
+/* Served from this host, not a font CDN: no third-party request from a public
+   page. Latin subset only, and the two variable faces cover both weights. */
+@font-face { font-family: 'Instrument Sans'; font-style: normal; font-weight: 600;
+  font-display: swap; src: url('/static/fonts/instrument-sans.woff2') format('woff2'); }
+@font-face { font-family: 'Instrument Sans'; font-style: normal; font-weight: 700;
+  font-display: swap; src: url('/static/fonts/instrument-sans.woff2') format('woff2'); }
+@font-face { font-family: 'JetBrains Mono'; font-style: normal; font-weight: 400;
+  font-display: swap; src: url('/static/fonts/jetbrains-mono.woff2') format('woff2'); }
+@font-face { font-family: 'Lexend'; font-style: normal; font-weight: 400;
+  font-display: swap; src: url('/static/fonts/lexend.woff2') format('woff2'); }
+@font-face { font-family: 'Lexend'; font-style: normal; font-weight: 500;
+  font-display: swap; src: url('/static/fonts/lexend.woff2') format('woff2'); }
+
 :root {
   color-scheme: dark light;
   --page: #0e0e18; --surface: #181a28; --raised: #222436;
@@ -278,11 +291,6 @@ def index_html(entries: list[dict]) -> str:
         "<!doctype html><html lang=en><meta charset=utf-8>"
         '<meta name=viewport content="width=device-width,initial-scale=1">'
         "<title>SignalWire AI Recipes</title>"
-        '<link rel=preconnect href="https://fonts.googleapis.com">'
-        '<link rel=preconnect href="https://fonts.gstatic.com" crossorigin>'
-        '<link rel=stylesheet href="https://fonts.googleapis.com/css2?'
-        "family=Instrument+Sans:wght@600;700&family=Lexend:wght@400;500&"
-        'family=JetBrains+Mono:wght@400&display=swap">'
         f"<style>{INDEX_CSS}</style>"
         '<div class="wrap"><header>'
         '<img class="logo-dark" src="/static/signalwire-logo-dark.svg" alt="SignalWire">'

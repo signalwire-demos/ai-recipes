@@ -185,3 +185,20 @@ def test_the_index_references_only_assets_this_host_serves(client):
         if src.startswith("http"):
             continue                      # fonts, handled by the CDN
         assert http.get(src).status_code == 200, f"{src} is referenced but 404s"
+
+
+def test_the_page_makes_no_third_party_request(client):
+    http, _ = client
+    page = http.get("/").text
+    outside = [u for u in re.findall(r'(?:src|href)="(https?://[^"]+)"', page)
+               if "github.com/signalwire-demos" not in u]
+    assert not outside, f"the page would load from elsewhere: {outside}"
+
+
+@pytest.mark.parametrize("font", ["instrument-sans", "lexend", "jetbrains-mono"])
+def test_every_font_the_css_names_is_served(client, font):
+    http, _ = client
+    assert f"/static/fonts/{font}.woff2" in serve.INDEX_CSS
+    r = http.get(f"/static/fonts/{font}.woff2")
+    assert r.status_code == 200
+    assert r.content[:4] == b"wOF2", "not a woff2 file"
