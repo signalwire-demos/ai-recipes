@@ -31,6 +31,20 @@ from signalwire import AgentBase, AgentServer
 
 ROOT = Path(__file__).resolve().parent
 RECIPES = ROOT / "recipes"
+
+REPO = "https://github.com/signalwire-demos/ai-recipes"
+# GitHub's own mark, inlined rather than fetched: the page loads nothing from
+# anywhere else, and one 16px path costs less than a request for it would.
+OCTICON = (
+    '<svg viewBox="0 0 16 16" width="18" height="18" fill="currentColor" aria-hidden="true">'
+    '<path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 '
+    "0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-"
+    ".01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-"
+    ".89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 "
+    "1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 "
+    "1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 "
+    '.21.15.46.55.38A8.012 8.012 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>'
+)
 NUMBERS = ROOT / "numbers.json"
 STATIC = ROOT / "static"
 
@@ -314,12 +328,13 @@ p.lede code { font-family: var(--font-code); font-size: .85em; color: var(--fg);
 .summary {
   margin: 0; color: var(--fg-muted); font-size: 14.5px; line-height: 1.6;
 }
-.actions { margin-top: auto; display: flex; flex-direction: column; }
+.actions {
+  margin-top: auto; display: flex; flex-direction: column; align-items: center;
+}
 .call {
-  /* Hugs its text rather than filling the card: seventeen full-width fuchsia
-     bars would make the accent the background instead of the signal. */
-  display: inline-flex; align-self: flex-start; align-items: center;
-  justify-content: center;
+  /* Hugs its text rather than filling the card: twenty-seven full-width
+     fuchsia bars would make the accent the background, not the signal. */
+  display: inline-flex; align-items: center; justify-content: center;
   min-height: 48px; padding: 0 1.1rem; border-radius: 10px;
   background: var(--accent); color: #fff; text-decoration: none;
   font-weight: 600; font-size: 20px; font-variant-numeric: tabular-nums;
@@ -334,15 +349,18 @@ p.lede code { font-family: var(--font-code); font-size: .85em; color: var(--fg);
 .web {
   /* A link, not a second button: the number is the one thing being asked for,
      and two filled pills on a card would make neither of them the point. */
-  align-self: flex-start; margin-top: .5rem;
-  color: var(--accent); text-decoration: none;
+  margin-top: .5rem; color: var(--accent); text-decoration: none;
   font-weight: 600; font-size: 14px;
 }
 .web:hover { text-decoration: underline; }
-.path {
-  font-family: var(--font-code); font-size: 13px; color: var(--fg-muted);
-  word-break: break-all;
+.cardfoot { display: flex; justify-content: flex-end; margin-top: .6rem; }
+.source {
+  /* The path used to be spelled out here. The icon goes to the source instead,
+     which is the thing worth opening -- the route itself asks for a password. */
+  display: inline-flex; padding: .25rem; border-radius: 6px;
+  color: var(--fg-subtle); transition: color .18s ease;
 }
+.source:hover { color: var(--accent); }
 footer {
   margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid var(--hairline);
   color: var(--fg-subtle); font-family: var(--font-code); font-size: 13px;
@@ -357,16 +375,21 @@ def index_html(entries: list[dict]) -> str:
     rows = "\n".join(
         '<li class="card">'
         '<div class="meta"><span>{num}</span><div class="badges">{channels}</div></div>'
-        '<h2><a href="{path}/">{title}</a></h2>'
+        '<h2><a href="{source}">{title}</a></h2>'
         "{summary}"
-        '<div class="actions">{call}{web}'
-        '<div class="path">{path}</div></div></li>'.format(
+        '<div class="actions">{call}{web}</div>'
+        '<div class="cardfoot">'
+        '<a class="source" href="{source}" aria-label="{title} on GitHub" '
+        'title="Read {slug} on GitHub">{octicon}</a>'
+        "</div></li>".format(
             num=html.escape(e["slug"].split("-", 1)[0]),
             channels="".join(
                 f'<span class="badge">{html.escape(c)}</span>'
                 for c in (e.get("channels") or [])
             ),
-            path=html.escape(e["path"]),
+            slug=html.escape(e["slug"]),
+            source=html.escape(f"{REPO}/tree/main/recipes/{e['slug']}"),
+            octicon=OCTICON,
             title=html.escape(e["title"]),
             summary=(
                 f'<p class="summary">{html.escape(e["summary"])}</p>'
