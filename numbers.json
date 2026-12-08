@@ -1,0 +1,104 @@
+{
+  "01-restaurant-reservation-line": {
+    "number": "+19185566537",
+    "id": "e27e42f2-3fa0-4008-9f4c-2939f4121521",
+    "url": "https://marketing-demos.signalwire.io/01-restaurant-reservation-line",
+    "pointed": true
+  },
+  "04-hiring-phone-screen": {
+    "number": "+19185566539",
+    "id": "8de80da5-1806-461c-bfc8-09cda0097bf8",
+    "url": "https://marketing-demos.signalwire.io/04-hiring-phone-screen",
+    "pointed": true
+  },
+  "05-package-tracking-line": {
+    "number": "+19185566541",
+    "id": "b68bba52-1631-428c-98c1-6e0aa1d19c0b",
+    "url": "https://marketing-demos.signalwire.io/05-package-tracking-line",
+    "pointed": true
+  },
+  "07-trivia-hotline": {
+    "number": "+19185566545",
+    "id": "5dff8f98-f31f-45ca-9a7d-90e4ef3fe953",
+    "url": "https://marketing-demos.signalwire.io/07-trivia-hotline",
+    "pointed": true
+  },
+  "08-bank-balance-line": {
+    "number": "+19185566546",
+    "id": "3572fcb9-f3a6-42b9-a627-b46fb5c065ae",
+    "url": "https://marketing-demos.signalwire.io/08-bank-balance-line",
+    "pointed": true
+  },
+  "09-insurance-claim-intake": {
+    "number": "+19185566549",
+    "id": "4ef9626d-7e39-4b44-886c-fd0be713b9e2",
+    "url": "https://marketing-demos.signalwire.io/09-insurance-claim-intake",
+    "pointed": true
+  },
+  "11-collections-agent": {
+    "number": "+19185566551",
+    "id": "cd815c56-d252-446e-9dcd-09010f288fa0",
+    "url": "https://marketing-demos.signalwire.io/11-collections-agent",
+    "pointed": true
+  },
+  "12-medical-appointment-line": {
+    "number": "+19185566552",
+    "id": "6ba4b2ba-e682-41a5-9ce2-8395762e3587",
+    "url": "https://marketing-demos.signalwire.io/12-medical-appointment-line",
+    "pointed": true
+  },
+  "13-lead-qualification-line": {
+    "number": "+19185566556",
+    "id": "9dde1fae-9634-4b4d-aff8-ea77920d1ba9",
+    "url": "https://marketing-demos.signalwire.io/13-lead-qualification-line",
+    "pointed": true
+  },
+  "16-travel-concierge": {
+    "number": "+19185566558",
+    "id": "f03c1add-0bdc-4ba7-9892-f0434de0e8a4",
+    "url": "https://marketing-demos.signalwire.io/16-travel-concierge",
+    "pointed": true
+  },
+  "17-customer-survey-caller": {
+    "number": "+19185566559",
+    "id": "ce843be6-8faa-4f99-8c94-42af588af291",
+    "url": "https://marketing-demos.signalwire.io/17-customer-survey-caller",
+    "pointed": true
+  },
+  "25-win-loss-analyzer": {
+    "number": "+19185566567",
+    "id": "bf8d4d5f-af92-4474-844c-6abe13685867",
+    "url": "https://marketing-demos.signalwire.io/25-win-loss-analyzer",
+    "pointed": true
+  },
+  "31-give-claude-a-phone-number": {
+    "number": "+19185566568",
+    "id": "be309bd4-36f2-4dad-a79e-17af04615ca8",
+    "url": "https://marketing-demos.signalwire.io/31-give-claude-a-phone-number",
+    "pointed": true
+  },
+  "32-order-status-line": {
+    "number": "+19185566569",
+    "id": "7c887a77-e71b-45b6-8579-fa5845dbe84f",
+    "url": "https://marketing-demos.signalwire.io/32-order-status-line",
+    "pointed": true
+  },
+  "33-agency-answering-service": {
+    "number": "+19185566572",
+    "id": "5aae08b6-b19e-434c-b2aa-21e0369fab47",
+    "url": "https://marketing-demos.signalwire.io/33-agency-answering-service",
+    "pointed": true
+  },
+  "34-stock-quote-line": {
+    "number": "+19185566575",
+    "id": "f6262f2e-eaa0-4a2e-8297-d0297c9714d2",
+    "url": "https://marketing-demos.signalwire.io/34-stock-quote-line",
+    "pointed": true
+  },
+  "35-bilingual-support-line": {
+    "number": "+19185566577",
+    "id": "3f265143-465a-433e-b064-03ea5dded445",
+    "url": "https://marketing-demos.signalwire.io/35-bilingual-support-line",
+    "pointed": true
+  }
+}
