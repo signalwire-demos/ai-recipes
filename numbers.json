@@ -5,6 +5,12 @@
     "url": "https://marketing-demos.signalwire.io/01-restaurant-reservation-line",
     "pointed": true
   },
+  "03-front-desk-receptionist": {
+    "number": "+19182489897",
+    "id": "4b67c2df-b671-4156-90bf-3b7cd2e33b88",
+    "url": "https://marketing-demos.signalwire.io/03-front-desk-receptionist",
+    "pointed": true
+  },
   "04-hiring-phone-screen": {
     "number": "+19185566539",
     "id": "8de80da5-1806-461c-bfc8-09cda0097bf8",
@@ -35,6 +41,12 @@
     "url": "https://marketing-demos.signalwire.io/09-insurance-claim-intake",
     "pointed": true
   },
+  "10-utility-bill-payment-line": {
+    "number": "+19182555289",
+    "id": "804894ef-3543-4a74-9781-60b1006e9d3c",
+    "url": "https://marketing-demos.signalwire.io/10-utility-bill-payment-line",
+    "pointed": true
+  },
   "11-collections-agent": {
     "number": "+19185566551",
     "id": "cd815c56-d252-446e-9dcd-09010f288fa0",
@@ -53,6 +65,12 @@
     "url": "https://marketing-demos.signalwire.io/13-lead-qualification-line",
     "pointed": true
   },
+  "14-appointment-reminder-caller": {
+    "number": "+19182555921",
+    "id": "f13adfae-27b3-45b2-af51-65bb2a58cb99",
+    "url": "https://marketing-demos.signalwire.io/14-appointment-reminder-caller",
+    "pointed": true
+  },
   "16-travel-concierge": {
     "number": "+19185566558",
     "id": "f03c1add-0bdc-4ba7-9892-f0434de0e8a4",
@@ -65,10 +83,46 @@
     "url": "https://marketing-demos.signalwire.io/17-customer-survey-caller",
     "pointed": true
   },
+  "18-drive-thru-order-taker": {
+    "number": "+19182903663",
+    "id": "d9c795f1-e98c-4ec3-b927-bb98839da3cf",
+    "url": "https://marketing-demos.signalwire.io/18-drive-thru-order-taker",
+    "pointed": true
+  },
+  "19-answering-service": {
+    "number": "+19183952892",
+    "id": "fb8562a2-bb5c-40cb-99ec-43d40f128485",
+    "url": "https://marketing-demos.signalwire.io/19-answering-service",
+    "pointed": true
+  },
+  "20-absence-reporting": {
+    "number": "+19183955756",
+    "id": "fa2b87d6-bb0d-42e6-8bb2-51eade5865cf",
+    "url": "https://marketing-demos.signalwire.io/20-absence-reporting",
+    "pointed": true
+  },
   "25-win-loss-analyzer": {
     "number": "+19185566567",
     "id": "bf8d4d5f-af92-4474-844c-6abe13685867",
     "url": "https://marketing-demos.signalwire.io/25-win-loss-analyzer",
+    "pointed": true
+  },
+  "27-sms-concierge": {
+    "number": "+19183955833",
+    "id": "dd1fc293-63e4-4267-8e20-c6bcbabec81c",
+    "url": "https://marketing-demos.signalwire.io/27-sms-concierge",
+    "pointed": true
+  },
+  "28-website-chat-agent": {
+    "number": "+19184000087",
+    "id": "3acf4481-16a9-4b69-b275-65f977e52a1d",
+    "url": "https://marketing-demos.signalwire.io/28-website-chat-agent",
+    "pointed": true
+  },
+  "29-appointment-confirmation-sms": {
+    "number": "+19184191187",
+    "id": "28cb8a12-b7a7-463b-afa5-60703aa9a2e2",
+    "url": "https://marketing-demos.signalwire.io/29-appointment-confirmation-sms",
     "pointed": true
   },
   "31-give-claude-a-phone-number": {
@@ -99,6 +153,12 @@
     "number": "+19185566577",
     "id": "3f265143-465a-433e-b064-03ea5dded445",
     "url": "https://marketing-demos.signalwire.io/35-bilingual-support-line",
+    "pointed": true
+  },
+  "36-voice-latency-lab": {
+    "number": "+19185390332",
+    "id": "d8f7d3b9-814b-4406-85e6-fa44f7675887",
+    "url": "https://marketing-demos.signalwire.io/36-voice-latency-lab",
     "pointed": true
   }
 }
