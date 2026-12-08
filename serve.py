@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import html
 import importlib.util
+import json
 import os
 import sys
 from pathlib import Path
@@ -28,6 +29,7 @@ from signalwire import AgentServer
 
 ROOT = Path(__file__).resolve().parent
 RECIPES = ROOT / "recipes"
+NUMBERS = ROOT / "numbers.json"
 
 # Every `ready` recipe that exposes a module-level `agent`, needs nothing beyond
 # requirements.txt here, and runs in one process. That leaves out 02 (a CPU torch
@@ -76,6 +78,30 @@ def manifest(slug: str) -> dict:
     }
 
 
+def dialable() -> dict[str, str]:
+    """slug -> E.164, for numbers actually pointed at a live route.
+
+    numbers.json is the shared contract: provision_demo_numbers.py writes it,
+    build_index.py reads it for the README, this reads it for the index page.
+    A bought-but-unpointed number rings into nothing, so it is left off.
+    """
+    if not NUMBERS.is_file():
+        return {}
+    try:
+        report = json.loads(NUMBERS.read_text())
+    except (OSError, json.JSONDecodeError):
+        return {}
+    return {slug: r["number"] for slug, r in report.items()
+            if r.get("pointed") and r.get("number")}
+
+
+def pretty(e164: str) -> str:
+    """+19183951340 -> +1 918 395 1340. Anything unexpected is left alone."""
+    if len(e164) == 12 and e164.startswith("+1") and e164[1:].isdigit():
+        return f"+1 {e164[2:5]} {e164[5:8]} {e164[8:]}"
+    return e164
+
+
 def load_agent(slug: str):
     """Import recipes/<slug>/app.py in isolation and return its `agent`."""
     recipe = RECIPES / slug
@@ -122,19 +148,41 @@ li:last-child { border-bottom: 1px solid rgba(128,128,128,.3); }
 .num { font-variant-numeric: tabular-nums; opacity: .5; min-width: 2ch; }
 .title { flex: 1; }
 code { font-size: .85em; opacity: .75; }
+.call { font-variant-numeric: tabular-nums; white-space: nowrap; font-weight: 600; }
+.nocall { opacity: .4; white-space: nowrap; }
 """
 
 
 def index_html(entries: list[dict]) -> str:
+    # A number only appears once it is pointed at this host, so the page can
+    # never advertise a line that rings into nothing.
     rows = "\n".join(
         '<li><span class="num">{num}</span>'
         '<span class="title"><a href="{path}/">{title}</a></span>'
-        "<code>{path}</code></li>".format(
+        "{call}<code>{path}</code></li>".format(
             num=html.escape(e["slug"].split("-", 1)[0]),
             path=html.escape(e["path"]),
             title=html.escape(e["title"]),
+            call=(
+                '<a class="call" href="tel:{n}">{p}</a>'.format(
+                    n=html.escape(e["number"]), p=html.escape(pretty(e["number"]))
+                )
+                if e.get("number")
+                else '<span class="nocall">not yet assigned</span>'
+            ),
         )
         for e in entries
+    )
+    dialable_count = sum(1 for e in entries if e.get("number"))
+    lede = (
+        f"{len(entries)} agents on this host. "
+        + (
+            f"{dialable_count} {'has' if dialable_count == 1 else 'have'} a number "
+            "you can call right now; tap one to dial. "
+            if dialable_count
+            else "Point a phone number at a path to call one. "
+        )
+        + "<code>/demos.json</code> lists them for scripts."
     )
     return (
         "<!doctype html><html lang=en><meta charset=utf-8>"
@@ -142,8 +190,7 @@ def index_html(entries: list[dict]) -> str:
         "<title>SignalWire AI Recipes</title>"
         f"<style>{INDEX_CSS}</style>"
         "<h1>SignalWire AI Recipes</h1>"
-        f'<p class=lede>{len(entries)} agents on this host. Point a phone number at a '
-        "path to call one; <code>/demos.json</code> lists them for scripts.</p>"
+        f"<p class=lede>{lede}</p>"
         f"<ol>{rows}</ol></html>"
     )
 
@@ -151,6 +198,7 @@ def index_html(entries: list[dict]) -> str:
 def build(slugs: list[str]) -> AgentServer:
     server = AgentServer(host="0.0.0.0", port=int(os.environ.get("PORT", "3000")))
     entries: list[dict] = []
+    numbers = dialable()
 
     for slug in slugs:
         agent = load_agent(slug)
@@ -161,7 +209,8 @@ def build(slugs: list[str]) -> AgentServer:
         # the call and then 404s every tool it tries to call back.
         agent.route = route
         server.register(agent, route)
-        entries.append({"slug": slug, "path": route, "agent": agent.name, **manifest(slug)})
+        entries.append({"slug": slug, "path": route, "agent": agent.name,
+                        "number": numbers.get(slug), **manifest(slug)})
         print(f"mounted {route}  ({agent.name})", file=sys.stderr)
 
     public_url = os.environ.get("PUBLIC_URL", "").rstrip("/")
