@@ -130,11 +130,22 @@ jobs:
         run: ssh dokku domains:set "$APP" "$DOMAIN"
 
       - name: Push
-        env:
-          DOKKU_HOST: ${{ secrets.DOKKU_HOST }}
         run: |
-          git remote add dokku "dokku@${DOKKU_HOST}:${APP}"
-          git push dokku "HEAD:refs/heads/main" --force
+          # Push through the `dokku` ssh alias, not the raw hostname: the deploy
+          # key is bound to the alias, so a raw-hostname remote falls back to
+          # the default keys and is denied.
+          git remote add dokku "dokku:${APP}"
+          out=$(git push dokku "HEAD:refs/heads/main" --force 2>&1) || {
+            echo "$out"; exit 1;
+          }
+          echo "$out"
+
+          # An unchanged tree pushes nothing, so a config-only deploy would
+          # otherwise report success without the app ever restarting.
+          if grep -q "Everything up-to-date" <<<"$out"; then
+            echo "no code change; rebuilding to pick up config"
+            ssh dokku ps:rebuild "$APP"
+          fi
 
       - name: Certificate
         run: |
