@@ -305,3 +305,32 @@ def test_each_channel_is_its_own_badge(client):
             assert f'<span class="badge">{html.escape(channel)}</span>' in page
     # and the page says what a badge is, since nothing else on it would
     assert "badge on each card is the channels" in page
+
+
+def test_every_card_links_to_its_own_recipe_on_github(client):
+    http, _ = client
+    page = http.get("/").text
+    for demo in http.get("/demos.json").json()["demos"]:
+        href = f"{serve.REPO}/tree/main/recipes/{demo['slug']}"
+        assert page.count(f'href="{href}"') == 2, \
+            f"{demo['slug']} should be linked twice: the title and the icon"
+    assert page.count('class="source"') == len(serve.DEFAULT_DEMOS)
+
+
+def test_the_route_is_no_longer_spelled_out_on_the_card(client):
+    """It was the only visible path, and it asks a browser for a password.
+
+    Scripts still get it from /demos.json; a human gets the source instead.
+    """
+    http, _ = client
+    page = http.get("/").text
+    for demo in http.get("/demos.json").json()["demos"]:
+        assert f'>{demo["path"]}<' not in page
+        assert demo["path"], "the path still belongs in demos.json"
+
+
+def test_the_github_mark_is_inline_rather_than_fetched(client):
+    http, _ = client
+    page = http.get("/").text
+    assert page.count("<svg viewBox=\"0 0 16 16\"") == len(serve.DEFAULT_DEMOS)
+    assert "githubassets" not in page and "githubusercontent" not in page
