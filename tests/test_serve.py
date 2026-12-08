@@ -202,3 +202,65 @@ def test_every_font_the_css_names_is_served(client, font):
     r = http.get(f"/static/fonts/{font}.woff2")
     assert r.status_code == 200
     assert r.content[:4] == b"wOF2", "not a woff2 file"
+
+
+# --- what a recipe mounts for itself ------------------------------------------
+
+def test_a_recipe_that_mounts_a_page_has_it_served_here(client):
+    """`register()` takes only `as_router()`, which drops `agent.mount()`.
+
+    Without forwarding, a recipe's own routes 404 on this host while working
+    perfectly standalone -- and a 404 on a webhook looks like a platform fault.
+    """
+    http, _ = client
+    page = http.get("/28-website-chat-agent/site/")
+    assert page.status_code == 200, "the chat demo's page is not served"
+    for ref in re.findall(r'src="([^"]+)"', page.text):
+        assert http.get("/28-website-chat-agent/site/" + ref).status_code == 200, \
+            f"{ref} is referenced by the page but 404s under the mount"
+
+
+def test_an_inbound_sms_route_answers_rather_than_404ing(client):
+    http, _ = client
+    for slug in ("27-sms-concierge", "29-appointment-confirmation-sms"):
+        r = http.post(f"/{slug}/sms", content=b"")
+        assert r.status_code != 404, f"{slug} has no /sms route on this host"
+
+
+def test_the_index_links_a_web_page_only_where_one_is_served(client):
+    http, server = client
+    demos = {d["slug"]: d for d in http.get("/demos.json").json()["demos"]}
+    page = http.get("/").text
+    links = re.findall(r'<a class="web" href="([^"]+)"', page)
+    assert links, "no demo offers a web page, so this test proves nothing"
+    for link in links:
+        assert http.get(link).status_code == 200, f"{link} is linked but does not answer"
+    assert sorted(links) == sorted(d["web"] for d in demos.values() if d["web"])
+
+
+def test_a_voice_only_recipe_is_offered_no_web_link(client):
+    http, _ = client
+    demos = {d["slug"]: d for d in http.get("/demos.json").json()["demos"]}
+    assert demos["01-restaurant-reservation-line"]["web"] is None
+    assert demos["01-restaurant-reservation-line"]["web_url"] is None
+
+
+def test_web_url_is_absolute_and_web_is_the_path(client):
+    http, _ = client
+    payload = http.get("/demos.json").json()
+    for demo in payload["demos"]:
+        assert "web" in demo and "web_url" in demo
+        if demo["web"]:
+            assert demo["web_url"] == payload["public_url"] + demo["web"]
+
+
+def test_a_recipe_claiming_a_web_channel_actually_serves_one(client):
+    """recipe.yaml said `web` long before this host served any page.
+
+    The index reads both, so a claim with nothing behind it is the drift worth
+    catching: the badge says web, the visitor finds nothing to open.
+    """
+    http, _ = client
+    for demo in http.get("/demos.json").json()["demos"]:
+        if "web" in (demo.get("channels") or []):
+            assert demo["web"], f"{demo['slug']} claims a web channel but serves no page"

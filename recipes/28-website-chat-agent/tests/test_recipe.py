@@ -128,9 +128,26 @@ def test_site_serves_page_widget_and_config(client, agent):
     assert "X-Chat-Handle" in js.text and "Bearer" in js.text
     cfg = client.get(config.SITE_ROUTE + "/widget-config.js").text
     settings = json.loads(cfg.split("=", 1)[1].strip().rstrip(";"))
-    assert settings["key"] == agent.gateway.key and settings["endpoint"] == config.CHAT_ROUTE + "/"
+    assert settings["key"] == agent.gateway.key
+    assert settings["endpoint"] == agent.own_url() + config.CHAT_ROUTE + "/"
     assert settings["position"] == config.WIDGET["position"]
     assert "SIGNALWIRE" not in cfg and "config_url" not in cfg  # nothing secret reaches the page
+    assert "@" not in settings["endpoint"]  # the page is public: no basic-auth credentials in it
+
+
+def test_both_urls_follow_the_route_the_agent_is_mounted_on(agent, monkeypatch):
+    """A host that serves many recipes assigns the route after import.
+
+    Captured at construction, config_url names whatever answers at `/` -- the
+    chat then runs a different agent than the phone number does, and nothing
+    about it looks broken.
+    """
+    monkeypatch.setattr(agent, "route", "/28-website-chat-agent")
+    assert agent.gateway.config_url.endswith("/28-website-chat-agent/")
+    assert agent.own_url().endswith("/28-website-chat-agent")
+
+    monkeypatch.setattr(agent, "route", "/")
+    assert not agent.gateway.config_url.rstrip("/").endswith("28-website-chat-agent")
 
 
 def test_widget_flow_start_chat_log_end(client, agent, mock):
