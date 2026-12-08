@@ -5,7 +5,7 @@ capability: [voice, ai-agent, multi-agent]
 language: python
 difficulty: beginner
 size: S
-status: exists
+status: ready
 primitives: [contexts-steps, isolated-contexts, valid_contexts, valid_steps, set_functions, add_language]
 channels: [voice]
 external: []
