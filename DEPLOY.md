@@ -103,9 +103,15 @@ put lasting changes in the repo's secrets and variables.
 
 ## Phone numbers
 
-`scripts/provision_demo_numbers.py` buys one number per recipe and points it at
-that recipe's route. It is a dry run unless you pass `--apply`, and it reuses any
-number already named `ai-recipes <slug>`, so a failed run is safe to repeat.
+Run the **Provision numbers** workflow (Actions → Run workflow). It is
+dispatch-only and plans unless you pick `apply`, it defaults to the slugs the
+deployed host actually serves, and on `apply` it opens a PR with `numbers.json`
+and the regenerated README. Nothing needs credentials on your machine.
+
+The script underneath is `scripts/provision_demo_numbers.py`, which you can also
+run locally. It buys one number per recipe and points it at that recipe's route.
+It is a dry run unless you pass `--apply`, and it reuses any number already named
+`ai-recipes <slug>`, so a failed run is safe to repeat.
 
 ```sh
 export PUBLIC_URL=https://marketing-demos.signalwire.io
