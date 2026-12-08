@@ -5,7 +5,7 @@ capability: [voice, ai-agent]
 language: python
 difficulty: intermediate
 size: M
-status: exists
+status: ready
 primitives: [contexts-steps, set_functions, valid_steps, swml_change_step, global_data]
 channels: [voice]
 external: []

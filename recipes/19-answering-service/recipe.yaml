@@ -5,7 +5,7 @@ capability: [voice, sms, ai-agent, swml]
 language: python
 difficulty: intermediate
 size: M
-status: proposed
+status: ready
 primitives: [dynamic-config, contexts-steps, set_functions, valid_steps, swml_change_step, connect, send_sms, global_data]
 channels: [voice, sms]
 external: []

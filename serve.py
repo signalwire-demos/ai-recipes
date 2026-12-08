@@ -33,30 +33,40 @@ RECIPES = ROOT / "recipes"
 NUMBERS = ROOT / "numbers.json"
 STATIC = ROOT / "static"
 
-# Every `ready` recipe that exposes a module-level `agent`, needs nothing beyond
-# requirements.txt here, and runs in one process. That leaves out 02 (a CPU torch
-# build, gigabytes for one demo); 06 and 15, a SWML script and an AgentServer of
-# their own rather than a single mountable agent; and 30, which also serves
-# /mcp-calendar from a second process on PORT+1 -- it mounts and looks healthy,
-# then every calendar tool fails. Override with DEMOS.
+# Kept by hand, not derived from `status`: a recipe can be `ready` and still
+# unmountable here. The four that are -- 02 (a CPU torch build, gigabytes for one
+# demo), 06 (a SWML script, no app.py), 15 (an AgentServer of its own) and 30
+# (serves /mcp-calendar from a second process on PORT+1, so it looks healthy and
+# then every calendar tool fails) -- would all pass a status check and break the
+# host. Adding a slug here is the deliberate step. Override with DEMOS.
 DEFAULT_DEMOS = [
     "01-restaurant-reservation-line",
+    "03-front-desk-receptionist",
     "04-hiring-phone-screen",
     "05-package-tracking-line",
     "07-trivia-hotline",
     "08-bank-balance-line",
     "09-insurance-claim-intake",
+    "10-utility-bill-payment-line",
     "11-collections-agent",
     "12-medical-appointment-line",
     "13-lead-qualification-line",
+    "14-appointment-reminder-caller",
     "16-travel-concierge",
     "17-customer-survey-caller",
+    "18-drive-thru-order-taker",
+    "19-answering-service",
+    "20-absence-reporting",
     "25-win-loss-analyzer",
+    "27-sms-concierge",
+    "28-website-chat-agent",
+    "29-appointment-confirmation-sms",
     "31-give-claude-a-phone-number",
     "32-order-status-line",
     "33-agency-answering-service",
     "34-stock-quote-line",
     "35-bilingual-support-line",
+    "36-voice-latency-lab",
 ]
 
 
