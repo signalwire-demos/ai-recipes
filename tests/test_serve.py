@@ -8,6 +8,7 @@ host looks perfectly healthy -- it serves SWML on every route -- but each call
 answers and then 404s every tool it tries to reach. Nothing short of a live call
 would show it, so assert it here.
 """
+import html
 import json
 import os
 import re
@@ -264,3 +265,43 @@ def test_a_recipe_claiming_a_web_channel_actually_serves_one(client):
     for demo in http.get("/demos.json").json()["demos"]:
         if "web" in (demo.get("channels") or []):
             assert demo["web"], f"{demo['slug']} claims a web channel but serves no page"
+
+
+# --- what a card tells you ----------------------------------------------------
+
+def test_every_card_says_what_the_demo_does(client):
+    """Read from each README's opening paragraph, not restated here.
+
+    A second copy on the index is the one that goes stale, and a card with a
+    title and a phone number says nothing about why you would call it.
+    """
+    http, _ = client
+    page = http.get("/").text
+    for demo in http.get("/demos.json").json()["demos"]:
+        assert demo["summary"], f"{demo['slug']} has no summary"
+        assert html.escape(demo["summary"]) in page, f"{demo['slug']}'s summary is missing"
+
+
+def test_a_summary_is_the_readme_opener_and_stops_at_the_next_heading(client):
+    http, _ = client
+    for demo in http.get("/demos.json").json()["demos"]:
+        readme = (serve.RECIPES / demo["slug"] / "README.md").read_text()
+        assert demo["summary"] in readme.replace("\n", " ")
+        assert "#" not in demo["summary"], "the summary ran into the next heading"
+        assert not demo["summary"].startswith("#")
+
+
+def test_a_recipe_with_no_readme_simply_has_no_summary(tmp_path, monkeypatch):
+    monkeypatch.setattr(serve, "RECIPES", tmp_path)
+    assert serve.summary("99-not-here") == ""
+    assert serve.manifest("99-not-here")["summary"] == ""
+
+
+def test_each_channel_is_its_own_badge(client):
+    http, _ = client
+    page = http.get("/").text
+    for demo in http.get("/demos.json").json()["demos"]:
+        for channel in demo["channels"]:
+            assert f'<span class="badge">{html.escape(channel)}</span>' in page
+    # and the page says what a badge is, since nothing else on it would
+    assert "badge on each card is the channels" in page

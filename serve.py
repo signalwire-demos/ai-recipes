@@ -78,6 +78,30 @@ def selected() -> list[str]:
     return [s.strip() for s in raw.replace("\n", ",").split(",") if s.strip()]
 
 
+def summary(slug: str) -> str:
+    """The paragraph a recipe's README opens with, for the card.
+
+    Read rather than restated: every README already opens with one sentence
+    saying what the demo does, and a second copy on the index would be the one
+    that goes stale. Missing or oddly shaped, the card simply has no summary.
+    """
+    try:
+        lines = (RECIPES / slug / "README.md").read_text().splitlines()
+    except OSError:
+        return ""
+    out: list[str] = []
+    for line in lines[1:]:            # line 0 is the "# Title" heading
+        text = line.strip()
+        if text.startswith("#"):      # the next heading ends the opener
+            break
+        if not text:
+            if out:
+                break
+            continue
+        out.append(text)
+    return " ".join(out)
+
+
 def manifest(slug: str) -> dict:
     """title/status/channels from recipes/<slug>/recipe.yaml, for the index."""
     try:
@@ -88,6 +112,7 @@ def manifest(slug: str) -> dict:
         "title": str(data.get("title") or slug),
         "status": str(data.get("status") or "unknown"),
         "channels": list(data.get("channels") or []),
+        "summary": summary(slug),
     }
 
 
@@ -269,8 +294,16 @@ p.lede code { font-family: var(--font-code); font-size: .85em; color: var(--fg);
               0 8px 32px rgba(247,42,114,.22);
 }
 .meta {
-  display: flex; justify-content: space-between; gap: 1rem;
+  display: flex; justify-content: space-between; align-items: center; gap: 1rem;
   font-family: var(--font-code); font-size: 13px; color: var(--fg-subtle);
+}
+.badges { display: flex; gap: .35rem; flex-wrap: wrap; justify-content: flex-end; }
+.badge {
+  /* Outlined, never filled: these say what a recipe can do, which is context
+     for the number below rather than the thing being offered. */
+  border: 1px solid var(--hairline); border-radius: 999px;
+  padding: .1rem .5rem; font-size: 11px; letter-spacing: .06em;
+  text-transform: uppercase; color: var(--fg-muted); white-space: nowrap;
 }
 .card h2 {
   font-family: var(--font-heading); font-weight: 600; font-size: 1.125rem;
@@ -278,6 +311,10 @@ p.lede code { font-family: var(--font-code); font-size: .85em; color: var(--fg);
 }
 .card h2 a { color: inherit; text-decoration: none; }
 .card h2 a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.summary {
+  margin: 0; color: var(--fg-muted); font-size: 14.5px; line-height: 1.6;
+}
+.actions { margin-top: auto; display: flex; flex-direction: column; }
 .call {
   /* Hugs its text rather than filling the card: seventeen full-width fuchsia
      bars would make the accent the background instead of the signal. */
@@ -319,14 +356,22 @@ def index_html(entries: list[dict]) -> str:
     # never advertise a line that rings into nothing.
     rows = "\n".join(
         '<li class="card">'
-        '<div class="meta"><span>{num}</span><span>{channels}</span></div>'
+        '<div class="meta"><span>{num}</span><div class="badges">{channels}</div></div>'
         '<h2><a href="{path}/">{title}</a></h2>'
-        "{call}{web}"
-        '<div class="path">{path}</div></li>'.format(
+        "{summary}"
+        '<div class="actions">{call}{web}'
+        '<div class="path">{path}</div></div></li>'.format(
             num=html.escape(e["slug"].split("-", 1)[0]),
-            channels=html.escape(" / ".join(e.get("channels") or [])),
+            channels="".join(
+                f'<span class="badge">{html.escape(c)}</span>'
+                for c in (e.get("channels") or [])
+            ),
             path=html.escape(e["path"]),
             title=html.escape(e["title"]),
+            summary=(
+                f'<p class="summary">{html.escape(e["summary"])}</p>'
+                if e.get("summary") else ""
+            ),
             call=(
                 '<a class="call" href="tel:{n}">{p}</a>'.format(
                     n=html.escape(e["number"]), p=html.escape(pretty(e["number"]))
@@ -369,7 +414,9 @@ def index_html(entries: list[dict]) -> str:
         "<h1>AI Recipes</h1>"
         f'<p class="lede">{lede}</p></header>'
         f'<ol class="grid">{rows}</ol>'
-        '<footer>Every agent here is a recipe you can read and run yourself: '
+        "<footer>The badge on each card is the channels that recipe is built "
+        "for &mdash; voice, sms, web or mcp. Every agent here is a recipe you "
+        "can read and run yourself: "
         '<a href="https://github.com/signalwire-demos/ai-recipes">'
         "github.com/signalwire-demos/ai-recipes</a></footer>"
         "</div></html>"
