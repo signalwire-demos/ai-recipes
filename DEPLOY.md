@@ -76,6 +76,25 @@ Changing the public set is a variable change plus a re-run, not a commit. A slug
 that will not import fails the boot, so the health check keeps the previous
 release rather than publishing a half-working host.
 
+### Routes a recipe adds for itself
+
+A recipe can call `agent.mount()` to add its own routes — a chat gateway, a
+static page, an inbound SMS webhook. `AgentServer.register()` takes only
+`agent.as_router()`, which does not carry them, so `serve.py` records and
+replays each one under the recipe's own prefix. Without that they 404 here
+while working perfectly standalone, and a 404 on a webhook reads as a platform
+fault rather than a routing one.
+
+Anything mounted as static files is treated as a page a visitor can open: the
+index links it and `/demos.json` reports it as `web` (path) and `web_url`
+(absolute). A recipe that serves no page gets `null` for both, so the link can
+never outlive the thing it opens.
+
+A recipe that builds a URL from its own route has to read that route at request
+time, not in `__init__` — this host assigns it after import. `get_full_url()`
+is not enough on its own: with `SWML_PROXY_URL_BASE` set it returns the base
+verbatim, with no route on the end.
+
 Three recipes cannot be mounted here and need their own app:
 
 | Recipe | Why |

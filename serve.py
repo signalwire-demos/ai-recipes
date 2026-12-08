@@ -24,9 +24,10 @@ import sys
 from pathlib import Path
 
 import yaml
+from fastapi import APIRouter
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
-from signalwire import AgentServer
+from signalwire import AgentBase, AgentServer
 
 ROOT = Path(__file__).resolve().parent
 RECIPES = ROOT / "recipes"
@@ -147,6 +148,48 @@ def load_agent(slug: str):
     return agent
 
 
+def record_mounts() -> None:
+    """Make `agent.mount()` remember what it mounted, so build() can replay it.
+
+    Recipes add their own routes this way -- a chat gateway, a static site, an
+    inbound SMS webhook. `mount()` puts them on the agent's own app, but
+    `register()` takes only `as_router()`, which does not carry them: those
+    routes 404 here while they work standalone. Recording is the only way to
+    learn what a recipe added without reading FastAPI's internals.
+    """
+    original = AgentBase.mount
+    if getattr(original, "_records", False):
+        return  # build() may run more than once in a process; wrap once
+
+    def remember(self, app_or_router, *, prefix: str = "", name: str | None = None):
+        self.__dict__.setdefault("_mounted", []).append(
+            (app_or_router, prefix.rstrip("/"), name)
+        )
+        return original(self, app_or_router, prefix=prefix, name=name)
+
+    remember._records = True
+    AgentBase.mount = remember
+
+
+def forward_mounts(server: AgentServer, agent, route: str) -> str | None:
+    """Re-mount everything the recipe mounted, under its route on this host.
+
+    Returns the path of a browsable page if the recipe mounted one, so the
+    index can link it. A page is only ever a `StaticFiles` mount -- an
+    APIRouter here serves a webhook or a JSON endpoint, not something to open.
+    """
+    page = None
+    for extra, prefix, name in getattr(agent, "_mounted", []):
+        at = f"{route}{prefix}"
+        if isinstance(extra, APIRouter):
+            server.app.include_router(extra, prefix=at)
+        else:
+            server.app.mount(at, extra, name=f"{route}{prefix}".strip("/").replace("/", "-"))
+        if isinstance(extra, StaticFiles):
+            page = f"{at}/"
+    return page
+
+
 # Surfaces, foregrounds and type below are the SignalWire DTCG token values,
 # copied rather than invented. The system is deliberately restrained: headings
 # are neutral, and fuchsia appears only on the thing you are meant to act on --
@@ -251,6 +294,14 @@ p.lede code { font-family: var(--font-code); font-size: .85em; color: var(--fg);
   color: var(--fg-subtle); font-family: var(--font-code); font-size: 14px;
   margin-top: .25rem;
 }
+.web {
+  /* A link, not a second button: the number is the one thing being asked for,
+     and two filled pills on a card would make neither of them the point. */
+  align-self: flex-start; margin-top: .5rem;
+  color: var(--accent); text-decoration: none;
+  font-weight: 600; font-size: 14px;
+}
+.web:hover { text-decoration: underline; }
 .path {
   font-family: var(--font-code); font-size: 13px; color: var(--fg-muted);
   word-break: break-all;
@@ -270,7 +321,7 @@ def index_html(entries: list[dict]) -> str:
         '<li class="card">'
         '<div class="meta"><span>{num}</span><span>{channels}</span></div>'
         '<h2><a href="{path}/">{title}</a></h2>'
-        "{call}"
+        "{call}{web}"
         '<div class="path">{path}</div></li>'.format(
             num=html.escape(e["slug"].split("-", 1)[0]),
             channels=html.escape(" / ".join(e.get("channels") or [])),
@@ -282,6 +333,15 @@ def index_html(entries: list[dict]) -> str:
                 )
                 if e.get("number")
                 else '<span class="nocall">not yet assigned</span>'
+            ),
+            # Only for a recipe that actually mounts a page here, so the link
+            # cannot outlive the thing it opens.
+            web=(
+                '<a class="web" href="{w}">Open it in a browser &rarr;</a>'.format(
+                    w=html.escape(e["web"])
+                )
+                if e.get("web")
+                else ""
             ),
         )
         for e in entries
@@ -320,6 +380,7 @@ def build(slugs: list[str]) -> AgentServer:
     server = AgentServer(host="0.0.0.0", port=int(os.environ.get("PORT", "3000")))
     entries: list[dict] = []
     numbers = dialable()
+    record_mounts()
 
     for slug in slugs:
         agent = load_agent(slug)
@@ -330,8 +391,9 @@ def build(slugs: list[str]) -> AgentServer:
         # the call and then 404s every tool it tries to call back.
         agent.route = route
         server.register(agent, route)
+        page = forward_mounts(server, agent, route)
         entries.append({"slug": slug, "path": route, "agent": agent.name,
-                        "number": numbers.get(slug), **manifest(slug)})
+                        "number": numbers.get(slug), "web": page, **manifest(slug)})
         print(f"mounted {route}  ({agent.name})", file=sys.stderr)
 
     public_url = os.environ.get("PUBLIC_URL", "").rstrip("/")
@@ -339,8 +401,13 @@ def build(slugs: list[str]) -> AgentServer:
         "public_url": public_url,
         "count": len(entries),
         # The URL to put on a phone number, spelled out so nobody has to
-        # reassemble it by hand or in a script.
-        "demos": [{**e, "url": f"{public_url}{e['path']}"} for e in entries],
+        # reassemble it by hand or in a script. web_url is the page to open in
+        # a browser, present only for the recipes that serve one.
+        "demos": [
+            {**e, "url": f"{public_url}{e['path']}",
+             "web_url": f"{public_url}{e['web']}" if e.get("web") else None}
+            for e in entries
+        ],
     }
 
     # The brand logos, the only assets this host serves.
