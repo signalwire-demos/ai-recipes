@@ -12,58 +12,61 @@ hosted together.
 | Dependencies | root `requirements.txt` — the host only. Recipes keep their own. |
 | Health check | `GET /health`, wired in `app.json`. Lists the routes actually registered. |
 | Index | `GET /` (browser), `GET /demos.json` (scripts) |
+| Deploy | `.github/workflows/deploy.yml`, on every push to `main` |
+| Lands at | `https://marketing-demos.signalwire.io` |
 
-## First deploy
+## How it deploys
 
-```sh
-git remote add dokku dokku@dokku.signalwire.me:marketing-demos
-```
+Push to `main` and the `Deploy` workflow does the whole sequence: creates the app
+if it is missing, sets config, sets the domain, pushes, enables the certificate,
+then verifies the host answers with its demos mounted. `workflow_dispatch` runs
+the same thing by hand.
 
-On the Dokku host, create the app and give it config. Every recipe reads the same
-five variables, which is why they can share one app:
+Nobody needs SSH access for this. The deploy key lives in the
+`signalwire-demos` org secrets — `DOKKU_HOST` and `DOKKU_SSH_PRIVATE_KEY` — and
+is already registered on the host, which is how the rest of the demo fleet
+deploys.
 
-```sh
-dokku apps:create marketing-demos
+Two details worth knowing before changing the workflow:
 
-dokku config:set --no-restart marketing-demos \
-  SIGNALWIRE_PROJECT_ID=... \
-  SIGNALWIRE_API_TOKEN=... \
-  SIGNALWIRE_SPACE=yourspace.signalwire.com \
-  SWML_BASIC_AUTH_USER=recipe \
-  SWML_BASIC_AUTH_PASSWORD="$(python3 -c 'import secrets;print(secrets.token_urlsafe(24))')"
-```
+- **The app is `marketing-demos`, the repo is `ai-recipes`.** That is why this
+  does not use the org's shared reusable workflow: that one derives the app name
+  from the repo name. This one borrows its credentials and nothing else.
+- **`PUBLIC_URL` is derived from the domain, never set by hand.** The SDK builds
+  every SWAIG callback URL from it, so a wrong value produces an agent that
+  answers the call and then 404s every tool it tries.
 
-`PUBLIC_URL` must be the URL the platform will call back on, so set it once the
-domain is settled. The SDK builds every SWAIG callback from it:
+## One-time setup
 
-```sh
-dokku domains:set marketing-demos marketing-demos.dokku.signalwire.me
-dokku config:set marketing-demos PUBLIC_URL=https://marketing-demos.dokku.signalwire.me
-dokku letsencrypt:enable marketing-demos
-```
+Set these on the repo (Settings → Secrets and variables → Actions). Repo-level,
+not org-level: the org's shared workflow pushes every org secret into every app
+it deploys, so a SignalWire credential set at org level ends up on unrelated
+demos.
 
-Then push:
+| Secret | |
+|---|---|
+| `SIGNALWIRE_PROJECT_ID` | |
+| `SIGNALWIRE_API_TOKEN` | |
+| `SIGNALWIRE_SPACE` | e.g. `yourspace.signalwire.com` |
+| `SWML_BASIC_AUTH_PASSWORD` | generate one: `python3 -c 'import secrets;print(secrets.token_urlsafe(24))'` |
+| `SWML_BASIC_AUTH_USER` | optional, defaults to `recipe` |
 
-```sh
-git push dokku main
-```
+The workflow fails on its first step, naming what is missing, rather than
+deploying an agent with no auth on it. `change-me` is rejected the same way.
 
-`SWML_BASIC_AUTH_PASSWORD` left at `change-me` makes every recipe refuse to
-start, by design. The deploy fails rather than serving an open agent.
+`BASE_DOMAIN` is an org variable, already set. The workflow falls back to
+`signalwire.io` if it is ever unset.
 
 ## Choosing what is public
 
-`DEMOS` is a comma-separated list of recipe slugs. Unset, it serves the default
-set in `serve.py`: every `ready` recipe that exposes a module-level `agent` and
-needs nothing beyond the root `requirements.txt`.
+`DEMOS` is a comma-separated list of recipe slugs, set as a repo **variable**
+(not a secret). Unset, it serves the default set in `serve.py`: every `ready`
+recipe that exposes a module-level `agent` and needs nothing beyond the root
+`requirements.txt`.
 
-```sh
-dokku config:set marketing-demos DEMOS=01-restaurant-reservation-line,07-trivia-hotline
-```
-
-Changing the public set is config, not a commit. A slug that will not import
-fails the boot, so the health check keeps the previous release rather than
-publishing a half-working host.
+Changing the public set is a variable change plus a re-run, not a commit. A slug
+that will not import fails the boot, so the health check keeps the previous
+release rather than publishing a half-working host.
 
 Three recipes cannot be mounted here and need their own app:
 
@@ -76,6 +79,24 @@ Three recipes cannot be mounted here and need their own app:
 Recipes 21, 22, 23, 24 and 26 are services or sidecars with a second process, so
 they are separate apps too.
 
+## Shell access, for debugging only
+
+Deploys do not need it. Reading logs does:
+
+```sh
+ssh dokku@<host> logs marketing-demos --tail
+ssh dokku@<host> config:show marketing-demos
+```
+
+To get a key registered, ask someone who already has access to add yours.
+
+Take the host from `DOKKU_HOST` rather than from any hostname written down
+elsewhere — the demo fleet does not necessarily live where older notes say.
+
+Config set by hand survives a deploy — the workflow sets its own keys without
+clearing the rest — but anything the workflow owns is overwritten every time, so
+put lasting changes in the repo's secrets and variables.
+
 ## Phone numbers
 
 `scripts/provision_demo_numbers.py` buys one number per recipe and points it at
@@ -83,7 +104,7 @@ that recipe's route. It is a dry run unless you pass `--apply`, and it reuses an
 number already named `ai-recipes <slug>`, so a failed run is safe to repeat.
 
 ```sh
-export PUBLIC_URL=https://marketing-demos.dokku.signalwire.me
+export PUBLIC_URL=https://marketing-demos.signalwire.io
 export SIGNALWIRE_PROJECT_ID=... SIGNALWIRE_API_TOKEN=... SIGNALWIRE_SPACE=...
 export SWML_BASIC_AUTH_USER=recipe SWML_BASIC_AUTH_PASSWORD=...
 
