@@ -38,9 +38,9 @@ jobs:
         env:
           DOKKU_HOST: ${{ secrets.DOKKU_HOST }}
           DOKKU_SSH_PRIVATE_KEY: ${{ secrets.DOKKU_SSH_PRIVATE_KEY }}
-          SIGNALWIRE_PROJECT_ID: ${{ secrets.SIGNALWIRE_PROJECT_ID }}
+          SIGNALWIRE_PROJECT_ID: ${{ secrets.SIGNALWIRE_PROJECT_ID || vars.SIGNALWIRE_PROJECT_ID }}
           SIGNALWIRE_TOKEN: ${{ secrets.SIGNALWIRE_TOKEN }}
-          SIGNALWIRE_SPACE_NAME: ${{ secrets.SIGNALWIRE_SPACE_NAME }}
+          SIGNALWIRE_SPACE_NAME: ${{ secrets.SIGNALWIRE_SPACE_NAME || vars.SIGNALWIRE_SPACE_NAME }}
           SWML_BASIC_AUTH_PASSWORD: ${{ secrets.SWML_BASIC_AUTH_PASSWORD }}
         run: |
           # Fail here with a name rather than three steps later with a stack
@@ -91,11 +91,12 @@ jobs:
 
       - name: Set config
         env:
-          SIGNALWIRE_PROJECT_ID: ${{ secrets.SIGNALWIRE_PROJECT_ID }}
+          SIGNALWIRE_PROJECT_ID: ${{ secrets.SIGNALWIRE_PROJECT_ID || vars.SIGNALWIRE_PROJECT_ID }}
           SIGNALWIRE_TOKEN: ${{ secrets.SIGNALWIRE_TOKEN }}
-          SIGNALWIRE_SPACE_NAME: ${{ secrets.SIGNALWIRE_SPACE_NAME }}
+          SIGNALWIRE_SPACE_NAME: ${{ secrets.SIGNALWIRE_SPACE_NAME || vars.SIGNALWIRE_SPACE_NAME }}
           SWML_BASIC_AUTH_USER: ${{ secrets.SWML_BASIC_AUTH_USER || 'recipe' }}
           SWML_BASIC_AUTH_PASSWORD: ${{ secrets.SWML_BASIC_AUTH_PASSWORD }}
+          SIGNALWIRE_SIGNING_KEY: ${{ secrets.SIGNALWIRE_SIGNING_KEY }}
           DEMOS: ${{ vars.DEMOS }}
         run: |
           # The org names these secrets differently from what the recipes read,
@@ -116,6 +117,16 @@ jobs:
             "SWML_BASIC_AUTH_USER=${SWML_BASIC_AUTH_USER}"
             "SWML_BASIC_AUTH_PASSWORD=${SWML_BASIC_AUTH_PASSWORD}"
           )
+          # The signing key makes every agent verify that a webhook came from
+          # SignalWire. Optional: without it agents fall back to basic auth
+          # alone, and the SMS recipes refuse /sms. Cleared when absent, so a
+          # key removed from the org doesn't stay on the app.
+          if [[ -n "$SIGNALWIRE_SIGNING_KEY" ]]; then
+            args+=("SIGNALWIRE_SIGNING_KEY=${SIGNALWIRE_SIGNING_KEY}")
+          else
+            ssh dokku config:unset --no-restart "$APP" SIGNALWIRE_SIGNING_KEY > /dev/null 2>&1 || true
+          fi
+
           if [[ -n "$DEMOS" ]]; then
             args+=("DEMOS=${DEMOS}")
           else
@@ -182,6 +193,9 @@ jobs:
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
           STATUS: ${{ job.status }}
           ACTOR: ${{ github.actor }}
+          # So a deploy against a different space or project stands out.
+          SPACE_NAME: ${{ secrets.SIGNALWIRE_SPACE_NAME || vars.SIGNALWIRE_SPACE_NAME || 'not set' }}
+          PROJECT_ID: ${{ secrets.SIGNALWIRE_PROJECT_ID || vars.SIGNALWIRE_PROJECT_ID || 'not set' }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           if [[ -z "$SLACK_WEBHOOK_URL" ]]; then
@@ -207,6 +221,7 @@ jobs:
             --arg colour "$colour" --arg title "$title" \
             --arg app "$APP" --arg url "https://${DOMAIN}" --arg demos "$demos" \
             --arg actor "$ACTOR" --arg run "$RUN_URL" \
+            --arg space "$SPACE_NAME" --arg project "$PROJECT_ID" \
             --arg msg "$(git log -1 --pretty=%s 2>/dev/null || echo '(unknown commit)')" '
             {attachments: [{
               color: $colour,
@@ -214,6 +229,8 @@ jobs:
               fields: [
                 {title: "Demos",  value: $demos, short: true},
                 {title: "By",     value: $actor, short: true},
+                {title: "Space",  value: $space, short: true},
+                {title: "Project", value: $project, short: true},
                 {title: "Commit", value: $msg,   short: false},
                 {title: "URL",    value: $url,   short: false}
               ],
