@@ -14,7 +14,7 @@ env:
   # The one place the SDK version is written. It was spelled out twice in the
   # step below and once per recipe, which is how it sat eleven releases behind
   # without anything noticing.
-  SDK_PIN: "3.18.2"
+  SDK_PIN: "3.18.3"
 
 jobs:
   changes:
