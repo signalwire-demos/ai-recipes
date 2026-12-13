@@ -1,2 +1,2 @@
-signalwire-sdk==3.18.2
+signalwire-sdk>=3.18.3
 pytest==9.2.0

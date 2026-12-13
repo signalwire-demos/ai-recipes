@@ -21,7 +21,7 @@ folder stays self-contained for a clean clone.
 | Grammar filling | [`grammar-filling/`](grammar-filling/) | A generalized slot map. Any subset can arrive in any order; the handler merges and reports what's missing. | Out-of-order fills, plus a missing-slot gate. | #20, #18 |
 | State machine | [`state-machine/`](state-machine/) | "Don't progress to X until Y": two steps, valid_steps=[], and only a handler can change step. | The model cannot reach X before the handler allows it. | #8, #11, #12 |
 
-Conventions: same SDK pin as the template (`signalwire-sdk==3.7.5`), same test style
+Conventions: same SDK floor as the template (`signalwire-sdk>=` the `SDK_FLOOR` in ci.yml), same test style
 (assert on `FunctionResult.to_dict()["action"]`; see `recipes/_template/tests/test_tools.py`),
 no real PII, phone numbers in the 555-01xx range.
 

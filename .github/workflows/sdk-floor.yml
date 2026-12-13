@@ -1,11 +1,9 @@
-name: SDK pin
+name: SDK floor
 
-# Nothing was watching the pin, so it sat eleven releases behind for weeks: CI
-# runs only on push and pull_request, and no one pushed. This is the watcher.
-#
-# It reports; it does not bump. A bump has to be read by a person -- an additive
-# SWML field once broke a golden-file test that looked unrelated to the SDK, and
-# the obvious automatic fix for it was the wrong one.
+# Requirements take signalwire-sdk as a floor (>=), never a pin, so every
+# install and deploy gets the newest release. This checks weekly that no file
+# has slipped back to a pin or a different floor. ci.yml's weekly run is what
+# tests every recipe against the newest release.
 
 on:
   schedule:
@@ -17,8 +15,8 @@ permissions:
   contents: read
 
 jobs:
-  pin:
-    name: Pinned SDK is current and consistent
+  floor:
+    name: Every file takes the SDK as the same floor
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -28,7 +26,7 @@ jobs:
       # PyYAML only. The checker deliberately does not install signalwire-sdk:
       # it should not depend on the package whose version it is checking.
       - run: pip install -q "PyYAML==6.0.3"
-      - run: python scripts/check_sdk_pin.py
+      - run: python scripts/check_sdk_floor.py
 
   deps:
     name: No known CVEs in what we pin
