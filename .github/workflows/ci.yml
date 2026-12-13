@@ -4,6 +4,13 @@ on:
   pull_request:
   push:
     branches: [main]
+  # Weekly, every recipe against the newest signalwire-sdk. Requirements set a
+  # floor, not a pin, so deploys pick up each release on their own; this is
+  # what notices a release that breaks a recipe before a visitor does. A
+  # scheduled run has no "before" commit, so the changes job checks everything.
+  schedule:
+    - cron: "17 9 * * 1"   # Mondays, off the hour
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -11,10 +18,10 @@ permissions:
 env:
   PYTHON_VERSION: "3.12"
   APP_LINE_WARN: "220"
-  # The one place the SDK version is written. It was spelled out twice in the
-  # step below and once per recipe, which is how it sat eleven releases behind
-  # without anything noticing.
-  SDK_PIN: "3.18.3"
+  # The oldest signalwire-sdk every recipe must accept, written once. Each
+  # requirements.txt says signalwire-sdk>=SDK_FLOOR, so pip installs the newest
+  # release; raise this only when a recipe needs something a newer SDK added.
+  SDK_FLOOR: "3.18.3"
 
 jobs:
   changes:
@@ -99,11 +106,11 @@ jobs:
         run: |
           python -m venv .venv
           .venv/bin/pip install -q -r requirements.txt
-          # Extras are fine: signalwire-sdk[search]==$SDK_PIN counts as the pin.
+          # Extras are fine: signalwire-sdk[search]>=$SDK_FLOOR counts.
           # The dots are escaped so the version is matched literally, not as "any char".
-          esc="${SDK_PIN//./\\.}"
-          grep -qE "^signalwire-sdk(\[[a-z0-9,-]+\])?==${esc}[[:space:]]*(#.*)?$" requirements.txt \
-            || { echo "::error file=$RECIPE/requirements.txt::must pin signalwire-sdk==$SDK_PIN"; exit 1; }
+          esc="${SDK_FLOOR//./\\.}"
+          grep -qE "^signalwire-sdk(\[[a-z0-9,-]+\])?>=${esc}[[:space:]]*(#.*)?$" requirements.txt \
+            || { echo "::error file=$RECIPE/requirements.txt::must say signalwire-sdk>=$SDK_FLOOR (a floor, not a pin)"; exit 1; }
 
       - name: pytest
         if: hashFiles(format('{0}/tests/*.py', matrix.recipe)) != ''
@@ -173,11 +180,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ env.PYTHON_VERSION }}
-      - name: Pinned like every other requirements.txt
+      - name: Same SDK floor as every other requirements.txt
         run: |
-          esc="${SDK_PIN//./\\.}"
-          grep -qE "^signalwire-sdk(\[[a-z0-9,-]+\])?==${esc}[[:space:]]*(#.*)?$" requirements.txt \
-            || { echo "::error file=requirements.txt::must pin signalwire-sdk==$SDK_PIN"; exit 1; }
+          esc="${SDK_FLOOR//./\\.}"
+          grep -qE "^signalwire-sdk(\[[a-z0-9,-]+\])?>=${esc}[[:space:]]*(#.*)?$" requirements.txt \
+            || { echo "::error file=requirements.txt::must say signalwire-sdk>=$SDK_FLOOR (a floor, not a pin)"; exit 1; }
       - name: Buildpack contract
         run: |
           # A Dockerfile at the repo root makes Dokku build the whole repo with
